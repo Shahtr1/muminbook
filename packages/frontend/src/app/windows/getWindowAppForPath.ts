@@ -1,8 +1,8 @@
 import { matchPath } from 'react-router-dom';
-import type { WindowApp } from './types';
+import type { WindowAppRegistry } from './types';
 
 export function getWindowAppForPath(
-  windowApps: Partial<Record<string, WindowApp>>,
+  windowApps: WindowAppRegistry,
   pathname: string
 ) {
   return Object.values(windowApps).find(

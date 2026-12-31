@@ -25,10 +25,13 @@ export async function withWindowOpening<T>(
   }
 }
 
-export async function assertWindowSlot(userId: PrimaryId, sadaOpen: boolean) {
+export async function assertWindowSlot(
+  userId: PrimaryId,
+  additionalOpenWindows = 0
+) {
   const count = await WindowModel.countDocuments({ userId: { $eq: userId } });
   appAssert(
-    count + Number(sadaOpen) < maxWindowTabs,
+    count + additionalOpenWindows < maxWindowTabs,
     CONFLICT,
     windowTabLimitMessage
   );

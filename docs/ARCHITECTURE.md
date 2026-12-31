@@ -53,6 +53,19 @@ All workspaces keep implementation in `src/`, package metadata and build configu
 
 Start a feature with the smallest folder structure it needs. Group implementation first by the feature that owns it, then by role within that feature when useful. Package manifests define the public entry points, so internal files can move without changing the imports other workspaces use. This follows the same principles as [Backstage's host and plugin packages](https://backstage.io/docs/golden-path/create-app/understand-project/) and [VS Code's runtime layers and workbench contributions](https://github.com/microsoft/vscode-wiki/blob/main/Source-Code-Organization.md).
 
+### Composition and replaceable behavior
+
+The front and backend hosts choose concrete apps and cross-workspace services near startup. Consumers receive typed capabilities through React props, providers, or function parameters. A strategy is a function the consumer calls when behavior varies, such as preparing a window or exporting one app's account data. [Dependency injection](https://martinfowler.com/articles/injection.html) · [Backstage service contracts](https://backstage.io/docs/backend-system/architecture/services/)
+
+| Boundary                        | Composition and contract                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser windows                 | [AppRouteComposition](../packages/frontend/src/app/bootstrap/AppRouteComposition.tsx) pairs installed apps with their route elements. The [router](../packages/frontend/src/app/routes.tsx) and [window shell](../packages/frontend/src/app/shell/AppContainer.tsx) receive registrations and callbacks.                                                              |
+| Express apps                    | [composeAppRoutes](../packages/backend/src/bootstrap/composeAppRoutes.ts) supplies router instances and app strategies. [Route registration](../packages/backend/src/app.routes.ts) keeps URL mounts, authorization, and rate limits together.                                                                                                                        |
+| Account data                    | [Account data composition](../packages/backend/src/bootstrap/accountData.ts) supplies the app-specific exports and deletion operations. The account feature owns streaming, account checks, and the lifecycle.                                                                                                                                                        |
+| UI Studio and platform services | [UI Studio](../packages/frontend/src/app/admin/UiStudioRoute.tsx) receives app-owned contributions. Browser startup registers the shared [HTTP transport](../packages/platform/web/src/transport.ts) and the Android document exporter. Server features receive the account resolver from [request middleware](../packages/platform/server/src/http/requestOwner.ts). |
+
+The frontend registers app hooks explicitly so React can call them in a stable order. Apps with static behavior can supply plain registration objects. Tests can supply their own window contributions, routers, or data strategies while exercising the same routing and lifecycle code used in production.
+
 ---
 
 ## 🎯 System Architecture

@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { CONFLICT } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
-import { deleteOwnedExplorerData } from '@muminbook/explorer-server';
-import { deleteOwnedSuhufData } from '@muminbook/suhuf-server';
 import UserModel, { type UserDocument } from '../models/user.model.js';
 import SessionModel from '../models/session.model.js';
 import AccountChallengeModel from '../models/account-challenge.model.js';
@@ -11,7 +9,6 @@ import UserRoleModel from '../../auth/models/user-role.model.js';
 import VerificationCodeModel from '../../auth/models/verification-code.model.js';
 import WindowModel from '../../windows/models/window.model.js';
 import { AppUsage } from '../../windows/models/app-usage.model.js';
-import { deleteAdminAuditForUser } from '@muminbook/admin-server';
 import AccountInvitationModel from '../../auth/models/account-invitation.model.js';
 import { consumeAccountChallenge } from './account-challenge.service.js';
 import { ensureRegularAccount } from './account-lifecycle.service.js';
@@ -51,36 +48,39 @@ export async function requestAccountDeletion(
   );
 }
 
-export async function purgeAccountData(userId: PrimaryId) {
-  const account = await UserModel.findOne(
-    { _id: userId, accountStatus: 'deleting' },
-    { email: 1, _id: 1 }
-  );
-  if (!account) return;
+export function createAccountDataPurger(
+  removeAppData: readonly ((userId: PrimaryId) => Promise<unknown>)[]
+) {
+  return async function purgeAccountData(userId: PrimaryId) {
+    const account = await UserModel.findOne(
+      { _id: userId, accountStatus: 'deleting' },
+      { email: 1, _id: 1 }
+    );
+    if (!account) return;
 
-  // Explorer stores externally hosted links. Family Tree is a shared catalog.
-  // Each owner-scoped delete is safe to repeat if cleanup is interrupted.
-  await Promise.all([
-    deleteOwnedExplorerData(userId),
-    deleteOwnedSuhufData(userId),
-    WindowModel.deleteMany({ userId: { $eq: userId } }),
-    AppUsage.deleteMany({ userId: { $eq: userId } }),
-    SessionModel.deleteMany({ userId: { $eq: userId } }),
-    UserRoleModel.deleteMany({ userId: { $eq: userId } }),
-    VerificationCodeModel.deleteMany({ userId: { $eq: userId } }),
-    AccountChallengeModel.deleteMany({ userId: { $eq: userId } }),
-    AccountInvitationModel.deleteMany({
-      $or: [
-        { userId: { $eq: userId } },
-        { email: { $eq: account.email.toLowerCase() } },
-      ],
-    }),
-    deleteAdminAuditForUser(userId),
-  ]);
-  await UserModel.deleteOne({ _id: userId, accountStatus: 'deleting' });
+    // Each owner-scoped delete is safe to repeat if cleanup is interrupted.
+    await Promise.all([
+      ...removeAppData.map((remove) => remove(userId)),
+      WindowModel.deleteMany({ userId: { $eq: userId } }),
+      AppUsage.deleteMany({ userId: { $eq: userId } }),
+      SessionModel.deleteMany({ userId: { $eq: userId } }),
+      UserRoleModel.deleteMany({ userId: { $eq: userId } }),
+      VerificationCodeModel.deleteMany({ userId: { $eq: userId } }),
+      AccountChallengeModel.deleteMany({ userId: { $eq: userId } }),
+      AccountInvitationModel.deleteMany({
+        $or: [
+          { userId: { $eq: userId } },
+          { email: { $eq: account.email.toLowerCase() } },
+        ],
+      }),
+    ]);
+    await UserModel.deleteOne({ _id: userId, accountStatus: 'deleting' });
+  };
 }
 
-export function startAccountDeletionCleanup() {
+export function startAccountDeletionCleanup(
+  purgeAccountData: (userId: PrimaryId) => Promise<void>
+) {
   async function processPending() {
     try {
       const users = await UserModel.find(

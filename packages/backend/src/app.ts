@@ -8,6 +8,7 @@ import errorHandler from './middleware/errorHandler.js';
 import { startTrashCleanup } from '@muminbook/explorer-server';
 import { detachDeletedFiles } from '@muminbook/suhuf-server';
 import { registerRoutes } from './app.routes.js';
+import { composeAppRoutes } from './bootstrap/composeAppRoutes.js';
 import { log } from './utils/log.js';
 
 const app = express();
@@ -52,7 +53,7 @@ const formParserOptions = {
 };
 app.use(express.urlencoded(formParserOptions));
 
-registerRoutes(app);
+registerRoutes(app, composeAppRoutes());
 
 app.use(errorHandler);
 

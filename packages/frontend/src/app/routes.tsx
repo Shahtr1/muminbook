@@ -1,18 +1,35 @@
+import type { ComponentType, ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { usePreloadLibraryBookCovers } from './explorer/hooks/usePreloadLibraryBookCovers';
-import { useWindowApps } from './routes/hooks/useWindowApps';
 import { isAndroidApp } from './platform/platform';
-import { SignedInLayout } from './routes/SignedInLayout';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
-import { AppPlaybackProvider } from './sada/AppPlaybackProvider';
 import { adminRoutes } from './routes/admin.routes';
 import { androidRoutes } from './routes/android.routes';
 import { authRoutes } from './routes/auth.routes';
 import { legalRoutes } from './routes/legal.routes';
-import { explorerRoute, signedInRoutes } from './routes/signed-in.routes';
+import {
+  explorerRoute,
+  signedInRoutes,
+  type SignedInLayoutProps,
+  type WindowRouteContributions,
+} from './routes/signed-in.routes';
+import type { WindowAppRegistry } from './windows/types';
 
-export function AppRoutes() {
-  const { windowApps, refreshWindows } = useWindowApps();
+export function AppRoutes({
+  windowContributions,
+  signedInLayout: SignedInLayout,
+  wrapRoutes,
+}: {
+  windowContributions: WindowRouteContributions;
+  signedInLayout: ComponentType<SignedInLayoutProps>;
+  wrapRoutes?: (routes: ReactElement) => ReactElement;
+}) {
+  const windowApps: WindowAppRegistry = Object.fromEntries(
+    Object.entries(windowContributions).map(([key, { window }]) => [
+      key,
+      window,
+    ])
+  );
 
   const {
     location: { pathname },
@@ -37,7 +54,7 @@ export function AppRoutes() {
           />
         }
       >
-        {signedInRoutes(refreshWindows)}
+        {signedInRoutes(windowContributions)}
         {adminRoutes}
       </Route>
 
@@ -45,9 +62,5 @@ export function AppRoutes() {
       {legalRoutes}
     </Routes>
   );
-  return isAndroidApp ? (
-    <AppPlaybackProvider>{routes}</AppPlaybackProvider>
-  ) : (
-    routes
-  );
+  return wrapRoutes ? wrapRoutes(routes) : routes;
 }

@@ -14,7 +14,7 @@ import {
   useWindowTransition,
   windowEntrance,
 } from '../windows/hooks/useWindowTransition';
-import type { WindowApp, WindowOutletContext } from '../windows/types';
+import type { WindowAppRegistry, WindowOutletContext } from '../windows/types';
 import { useState, useSyncExternalStore } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from './BackendWaitMessage';
@@ -30,7 +30,7 @@ export const AppContainer = ({
   nonWindowAnalyticsApp,
   clearPlayback,
 }: {
-  windowApps: Partial<Record<string, WindowApp>>;
+  windowApps: WindowAppRegistry;
   animateWindow: boolean;
   preparingPath?: string;
   nonWindowAnalyticsApp?: AnalyticsApp;

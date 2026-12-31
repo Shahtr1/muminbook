@@ -56,6 +56,8 @@ Keep app-specific behavior with its owner. For example, reuse the platform file 
 
 Import across workspaces through their public package exports. App workspaces depend on platform packages and receive host services through their public integration APIs. The hosts compose the apps and register navigation, authentication, and UI Studio contributions. Each app owns the previews, icons, and tokens that describe its design. UI Studio consumes registered contributions through its generic interface. Follow the import and dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
 
+Choose concrete implementations in the host's composition root. Pass replaceable app behavior, external services, and cross-workspace integrations through typed props, parameters, or provider contracts. Use a strategy or registry when behavior varies by app, data source, or platform. Keep stable helpers and feature-owned implementation with their callers. Test replaceable boundaries with injected implementations and cover the production wiring at the integration boundary.
+
 # File placement
 
 Use the same workspace root layout throughout the repository. Keep `package.json` and build configuration at the workspace root, implementation in `src/`, workspace tooling in `scripts/`, and compiled output in `dist/`. Keep native projects and static public files at the locations their build tools expect. Put a test in the `__tests__/` folder of the feature or module it exercises. Point package exports to source in `src/` or compiled output in `dist/` and keep public import paths stable when moving their implementation. The checks run by `npm run lint:boundaries` cover workspace entry points, layout, and dependency direction.
@@ -186,7 +188,7 @@ Apply DRY and keep a single source of truth for each UI pattern. Reuse a compone
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 
-Keep each window app's host registration in the matching app integration folder. Have it use the owning app's public exports for its appearance and behavior. Compose the registrations at the route entry point in [`useWindowApps`](packages/frontend/src/app/routes/hooks/useWindowApps.ts) using the shared [`WindowApp` contract](packages/frontend/src/app/windows/types.ts). Pass registrations and host callbacks to the window shell so it can work with the same contract for every app.
+Keep each window app's host registration in the matching app integration folder. Have it use the owning app's public exports for its appearance and behavior. Select installed apps and supply their routes and [`WindowApp` strategies](packages/frontend/src/app/windows/types.ts) in [`AppRouteComposition`](packages/frontend/src/app/bootstrap/AppRouteComposition.tsx). Keep the router and window shell dependent on the supplied contracts.
 
 Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room.
 

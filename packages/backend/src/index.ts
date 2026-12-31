@@ -13,12 +13,13 @@ import initBooks from './features/books/seed/initBooks.js';
 import initQuranCatalogs from './features/books/seed/initQuranCatalogs.js';
 import { initQuranDashboard } from './features/books/seed/initQuranDashboard.js';
 import { startAccountDeletionCleanup } from './features/account/services/account-deletion.service.js';
+import { purgeAccountData } from './bootstrap/accountData.js';
 
 const initServer = async () => {
   await connectToDatabase();
   await initializeFileOwnership();
 
-  startAccountDeletionCleanup();
+  startAccountDeletionCleanup(purgeAccountData);
 
   await initBooks();
   await initQuranCatalogs();

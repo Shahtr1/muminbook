@@ -1,4 +1,5 @@
 import { Navigate, Route } from 'react-router-dom';
+import type { ReactElement } from 'react';
 import {
   BookCatalog,
   LibraryLayout,
@@ -11,14 +12,22 @@ import { AppsDashboard } from '@/features/apps/AppsDashboard';
 import { Dashboard } from '@/features/dashboard/Dashboard';
 import { FamilyTree } from '@/features/family-tree/FamilyTree';
 import { Features } from '../Features';
-import { SadaRoute } from '../sada/SadaRoute';
-import { sadaRoute } from '../sada/sadaPaths';
-import { SuhufRoute } from '../suhuf/SuhufRoute';
-import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
+import type { WindowApp, WindowAppRegistry } from '../windows/types';
 
 export const explorerRoute = 'library';
 
-export function signedInRoutes(onSuhufRenamed: () => void | Promise<void>) {
+export type WindowRouteContributions = Readonly<
+  Record<string, { window: WindowApp; element: ReactElement }>
+>;
+
+export type SignedInLayoutProps = {
+  pathname: string;
+  windowApps: WindowAppRegistry;
+  animateWindow: boolean;
+  preparingPath?: string;
+};
+
+export function signedInRoutes(windowContributions: WindowRouteContributions) {
   return (
     <>
       <Route index element={<Navigate to="dashboard" replace />} />
@@ -36,11 +45,9 @@ export function signedInRoutes(onSuhufRenamed: () => void | Promise<void>) {
         </Route>
       </Route>
 
-      <Route
-        path={suhufRoute}
-        element={<SuhufRoute onSuhufRenamed={onSuhufRenamed} />}
-      />
-      <Route path={sadaRoute} element={<SadaRoute />} />
+      {Object.entries(windowContributions).map(([key, { window, element }]) => (
+        <Route key={key} path={window.route} element={element} />
+      ))}
       <Route path="features" element={<Features />}>
         <Route index element={<Navigate to="family-tree" />} />
         <Route path="family-tree" element={<FamilyTree />}></Route>

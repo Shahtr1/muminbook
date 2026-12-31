@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
   requestPrimaryEmailHandler,
@@ -6,7 +6,6 @@ import {
   verifyPrimaryEmailHandler,
   verifyRecoveryCodeHandler,
 } from '../../account/controllers/account-recovery.controller.js';
-import { downloadDeactivatedAccountHandler } from '../../account/controllers/account-download.controller.js';
 import {
   confirmDeletionHandler,
   reactivateHandler,
@@ -23,49 +22,60 @@ import {
   reverifyEmailHandler,
 } from '../controllers/auth.controller.js';
 
-const authRoutes = Router();
-const credentialLimit = rateLimit({
-  windowMs: 15 * 60_000,
-  limit: 60,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { message: 'Too many attempts. Try again shortly.' },
-});
-const recoveryLimit = rateLimit({
-  windowMs: 15 * 60_000,
-  limit: 30,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { message: 'Too many requests. Try again shortly.' },
-});
+export function createAuthRoutes(
+  downloadDeactivatedAccountHandler: RequestHandler
+) {
+  const authRoutes = Router();
+  const credentialLimit = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: 'Too many attempts. Try again shortly.' },
+  });
+  const recoveryLimit = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: 'Too many requests. Try again shortly.' },
+  });
 
-// prefix: /auth
-authRoutes.post('/register', credentialLimit, registerHandler);
-authRoutes.post('/login', credentialLimit, loginHandler);
-authRoutes.post('/deactivated/reactivate', credentialLimit, reactivateHandler);
-authRoutes.get('/deactivated/download', downloadDeactivatedAccountHandler);
-authRoutes.post(
-  '/deactivated/deletion/code',
-  recoveryLimit,
-  requestDeletionCodeHandler(true)
-);
-authRoutes.post(
-  '/deactivated/deletion',
-  recoveryLimit,
-  confirmDeletionHandler(true)
-);
-authRoutes.post('/refresh', refreshHandler);
-// The browser sends the path-scoped refresh cookie on this route.
-authRoutes.post('/refresh/logout', logoutHandler);
-authRoutes.post('/logout', logoutHandler);
-authRoutes.post('/email/verify', credentialLimit, verifyEmailHandler);
-authRoutes.post('/email/reverify', credentialLimit, reverifyEmailHandler);
-authRoutes.post('/password/forgot', credentialLimit, sendPasswordResetHandler);
-authRoutes.post('/password/reset', credentialLimit, resetPasswordHandler);
-authRoutes.use('/email/recovery', recoveryLimit);
-authRoutes.post('/email/recovery/code', startEmailRecoveryHandler);
-authRoutes.post('/email/recovery/verify', verifyRecoveryCodeHandler);
-authRoutes.post('/email/recovery/new/code', requestPrimaryEmailHandler);
-authRoutes.post('/email/recovery/new/verify', verifyPrimaryEmailHandler);
-
-export default authRoutes;
+  // prefix: /auth
+  authRoutes.post('/register', credentialLimit, registerHandler);
+  authRoutes.post('/login', credentialLimit, loginHandler);
+  authRoutes.post(
+    '/deactivated/reactivate',
+    credentialLimit,
+    reactivateHandler
+  );
+  authRoutes.get('/deactivated/download', downloadDeactivatedAccountHandler);
+  authRoutes.post(
+    '/deactivated/deletion/code',
+    recoveryLimit,
+    requestDeletionCodeHandler(true)
+  );
+  authRoutes.post(
+    '/deactivated/deletion',
+    recoveryLimit,
+    confirmDeletionHandler(true)
+  );
+  authRoutes.post('/refresh', refreshHandler);
+  // The browser sends the path-scoped refresh cookie on this route.
+  authRoutes.post('/refresh/logout', logoutHandler);
+  authRoutes.post('/logout', logoutHandler);
+  authRoutes.post('/email/verify', credentialLimit, verifyEmailHandler);
+  authRoutes.post('/email/reverify', credentialLimit, reverifyEmailHandler);
+  authRoutes.post(
+    '/password/forgot',
+    credentialLimit,
+    sendPasswordResetHandler
+  );
+  authRoutes.post('/password/reset', credentialLimit, resetPasswordHandler);
+  authRoutes.use('/email/recovery', recoveryLimit);
+  authRoutes.post('/email/recovery/code', startEmailRecoveryHandler);
+  authRoutes.post('/email/recovery/verify', verifyRecoveryCodeHandler);
+  authRoutes.post('/email/recovery/new/code', requestPrimaryEmailHandler);
+  authRoutes.post('/email/recovery/new/verify', verifyPrimaryEmailHandler);
+  return authRoutes;
+}

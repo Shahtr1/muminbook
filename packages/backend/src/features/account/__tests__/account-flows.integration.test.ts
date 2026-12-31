@@ -35,10 +35,8 @@ import {
   reactivateAccount,
   requestLifecycleCode,
 } from '../services/account-lifecycle.service.js';
-import {
-  purgeAccountData,
-  requestAccountDeletion,
-} from '../services/account-deletion.service.js';
+import { requestAccountDeletion } from '../services/account-deletion.service.js';
+import { purgeAccountData } from '../../../bootstrap/accountData.js';
 import {
   confirmBackupForRecovery,
   replacePrimaryEmail,

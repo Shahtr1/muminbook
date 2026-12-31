@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import { downloadAccountHandler } from '../controllers/account-download.controller.js';
+import { Router, type RequestHandler } from 'express';
 import {
   requestBackupEmailHandler,
   verifyBackupEmailHandler,
@@ -17,22 +16,23 @@ import {
 } from '../controllers/user.controller.js';
 import { accountRateLimit } from '../../../middleware/accountRateLimit.js';
 
-const userRoutes = Router();
-userRoutes.use(
-  '/account',
-  accountRateLimit(30, 15 * 60_000, (request) => request.method === 'POST')
-);
+export function createUserRoutes(downloadAccountHandler: RequestHandler) {
+  const userRoutes = Router();
+  userRoutes.use(
+    '/account',
+    accountRateLimit(30, 15 * 60_000, (request) => request.method === 'POST')
+  );
 
-// prefix user
-userRoutes.get('/', getUserHandler);
-userRoutes.patch('/profile', updateProfileHandler);
-userRoutes.patch('/apps-dashboard', updateAppsDashboardHandler);
-userRoutes.get('/account/download', downloadAccountHandler);
-userRoutes.post('/account/deactivation/code', requestDeactivationHandler);
-userRoutes.post('/account/deactivation', deactivateHandler);
-userRoutes.post('/account/deletion/code', requestDeletionCodeHandler());
-userRoutes.post('/account/deletion', confirmDeletionHandler());
-userRoutes.post('/account/backup-email/code', requestBackupEmailHandler);
-userRoutes.post('/account/backup-email', verifyBackupEmailHandler);
-
-export default userRoutes;
+  // prefix user
+  userRoutes.get('/', getUserHandler);
+  userRoutes.patch('/profile', updateProfileHandler);
+  userRoutes.patch('/apps-dashboard', updateAppsDashboardHandler);
+  userRoutes.get('/account/download', downloadAccountHandler);
+  userRoutes.post('/account/deactivation/code', requestDeactivationHandler);
+  userRoutes.post('/account/deactivation', deactivateHandler);
+  userRoutes.post('/account/deletion/code', requestDeletionCodeHandler());
+  userRoutes.post('/account/deletion', confirmDeletionHandler());
+  userRoutes.post('/account/backup-email/code', requestBackupEmailHandler);
+  userRoutes.post('/account/backup-email', verifyBackupEmailHandler);
+  return userRoutes;
+}

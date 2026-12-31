@@ -8,15 +8,7 @@ import { isAndroidApp } from '../platform/platform';
 import { RequireSession } from './RequireSession';
 import { AppPlaybackProvider } from '../sada/AppPlaybackProvider';
 import { getWindowAppForPath } from '../windows/getWindowAppForPath';
-import type { WindowApp } from '../windows/types';
-import { explorerRoute } from './signed-in.routes';
-
-type SignedInLayoutProps = {
-  pathname: string;
-  windowApps: Partial<Record<string, WindowApp>>;
-  animateWindow: boolean;
-  preparingPath?: string;
-};
+import { explorerRoute, type SignedInLayoutProps } from './signed-in.routes';
 
 export function SignedInLayout(props: SignedInLayoutProps) {
   const { pathname, windowApps } = props;

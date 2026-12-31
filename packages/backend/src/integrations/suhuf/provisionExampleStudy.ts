@@ -5,10 +5,10 @@ import { provisionStudyResources } from '@muminbook/explorer-server';
 import {
   resolveBookCitation,
   verifyBookCitation,
-} from '../../books/services/book-citation.service.js';
-import WindowModel from '../models/window.model.js';
-import { getSadaWindow } from './sada-window.service.js';
-import { withWindowOpening } from './window-limit.service.js';
+} from '../../features/books/services/book-citation.service.js';
+import WindowModel from '../../features/windows/models/window.model.js';
+import { getSadaWindow } from '../../features/windows/services/sada-window.service.js';
+import { withWindowOpening } from '../../features/windows/services/window-limit.service.js';
 
 export async function provisionExampleStudy(userId: PrimaryId) {
   await withWindowOpening(userId, async () => {
