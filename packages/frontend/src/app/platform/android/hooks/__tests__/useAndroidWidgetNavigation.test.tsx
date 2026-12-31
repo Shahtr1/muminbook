@@ -1,7 +1,14 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getSadaWidgetControl, stageSadaWidgetControl } from '../../../../window-apps/sada/sadaWidgetControl';
-import { opensQiblaAtLaunch, prepareAndroidWidgetNavigation, useAndroidWidgetNavigation } from '../useAndroidWidgetNavigation';
+import {
+  getSadaWidgetControl,
+  stageSadaWidgetControl,
+} from '../../../../window-apps/sada/sadaWidgetControl';
+import {
+  opensQiblaAtLaunch,
+  prepareAndroidWidgetNavigation,
+  useAndroidWidgetNavigation,
+} from '../useAndroidWidgetNavigation';
 
 const native = vi.hoisted(() => ({
   android: true,
@@ -12,10 +19,17 @@ const native = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => native }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => native.navigate }));
 vi.mock('../../../platform', () => ({
-  get isAndroidApp() { return native.android; },
+  get isAndroidApp() {
+    return native.android;
+  },
 }));
 
-const widget = { destination: 'sada-widget', control: 'next', sessionId: 'session', recordingId: 'book:1' };
+const widget = {
+  destination: 'sada-widget',
+  control: 'next',
+  sessionId: 'session',
+  recordingId: 'book:1',
+};
 const initialUrl = window.location.href;
 
 beforeEach(() => {
@@ -28,10 +42,18 @@ afterEach(() => {
 });
 
 it('stages playback on cold launch and clears it on a later Qibla launch', async () => {
-  native.getLaunchDestination.mockResolvedValueOnce(widget).mockResolvedValueOnce({ destination: 'qibla' });
+  native.getLaunchDestination
+    .mockResolvedValueOnce(widget)
+    .mockResolvedValueOnce({ destination: 'qibla' });
   await prepareAndroidWidgetNavigation();
-  expect(window.location.pathname + window.location.search).toBe('/sada/downloads?entry=widget');
-  expect(getSadaWidgetControl()).toEqual({ action: 'next', sessionId: 'session', recordingId: 'book:1' });
+  expect(window.location.pathname + window.location.search).toBe(
+    '/sada/downloads?entry=widget'
+  );
+  expect(getSadaWidgetControl()).toEqual({
+    action: 'next',
+    sessionId: 'session',
+    recordingId: 'book:1',
+  });
   expect(opensQiblaAtLaunch()).toBe(false);
 
   window.history.replaceState(null, '', '/dashboard');
@@ -40,7 +62,9 @@ it('stages playback on cold launch and clears it on a later Qibla launch', async
   expect(window.location.pathname).toBe('/dashboard');
   expect(getSadaWidgetControl()).toBeUndefined();
 
-  native.getLaunchDestination.mockRejectedValueOnce(new Error('Bridge unavailable'));
+  native.getLaunchDestination.mockRejectedValueOnce(
+    new Error('Bridge unavailable')
+  );
   await prepareAndroidWidgetNavigation();
   expect(opensQiblaAtLaunch()).toBe(false);
   expect(window.location.pathname).toBe('/dashboard');
@@ -50,11 +74,19 @@ it('routes live widget events and removes a handle that resolves after unmount',
   const handle = Promise.withResolvers<{ remove: () => Promise<void> }>();
   native.addListener.mockReturnValue(handle.promise);
   const openQibla = vi.fn();
-  const { rerender, unmount } = renderHook(({ open }) => useAndroidWidgetNavigation(open), {
-    initialProps: { open: vi.fn() },
-  });
+  const { rerender, unmount } = renderHook(
+    ({ open }) => useAndroidWidgetNavigation(open),
+    {
+      initialProps: { open: vi.fn() },
+    }
+  );
   rerender({ open: openQibla });
-  await waitFor(() => expect(native.addListener).toHaveBeenCalledExactlyOnceWith('open', expect.any(Function)));
+  await waitFor(() =>
+    expect(native.addListener).toHaveBeenCalledExactlyOnceWith(
+      'open',
+      expect.any(Function)
+    )
+  );
   const receive = native.addListener.mock.calls[0][1];
   act(() => {
     receive({ destination: 'qibla' });
@@ -64,7 +96,11 @@ it('routes live widget events and removes a handle that resolves after unmount',
     receive({ destination: 'unrecognized' });
   });
   expect(openQibla).toHaveBeenCalledOnce();
-  expect(native.navigate.mock.calls).toEqual([['/sada/downloads?entry=widget'], ['/sada/downloads'], ['/prayers']]);
+  expect(native.navigate.mock.calls).toEqual([
+    ['/sada/downloads?entry=widget'],
+    ['/sada/downloads'],
+    ['/prayers'],
+  ]);
   expect(getSadaWidgetControl()).toBeUndefined();
   unmount();
   const remove = vi.fn(async () => undefined);
