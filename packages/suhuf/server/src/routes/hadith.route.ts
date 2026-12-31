@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { interactiveRateLimitOptions } from '@muminbook/server/interactiveRateLimit';
 import { z } from 'zod';
 import { hadithSortOrders, isHadithCollection } from '@muminbook/core';
 import {
@@ -49,6 +51,7 @@ const querySchema = z
 
 export function createHadithRouter() {
   const router = Router();
+  router.use(rateLimit(interactiveRateLimitOptions));
   router.get(
     '/topics',
     catchErrors(async (_req, res) => {

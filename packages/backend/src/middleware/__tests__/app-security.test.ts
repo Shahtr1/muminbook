@@ -68,6 +68,7 @@ describe('API security middleware', () => {
       headers: { Cookie: cookie, 'X-CSRF-Token': csrfToken },
     });
     expect(accepted.status).toBe(200);
+    expect(accepted.headers.get('RateLimit-Policy')).toContain('q=120; w=60');
   });
 
   it('serves health checks and blocks token initialization without the header', async () => {

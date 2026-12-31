@@ -3,6 +3,7 @@ import {
   HadithLibraryStateModel,
   HadithRecordModel,
   HADITH_LIBRARY_ID,
+  type HadithLibraryState,
 } from '../models/hadith-library.model.js';
 import {
   normalizeHadithSearch,
@@ -20,13 +21,19 @@ import {
 import { SERVICE_UNAVAILABLE } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
 
-export const getHadithLibraryState = () =>
-  HadithLibraryStateModel.findById(HADITH_LIBRARY_ID).lean();
+export function getHadithLibraryState(): Promise<HadithLibraryState | null> {
+  return HadithLibraryStateModel.findById(HADITH_LIBRARY_ID).lean().exec();
+}
 
-export const getHadithCatalog = () =>
-  HadithLibraryStateModel.findById(HADITH_LIBRARY_ID)
+export function getHadithCatalog(): Promise<Pick<
+  HadithLibraryState,
+  'collections' | 'previews'
+> | null> {
+  return HadithLibraryStateModel.findById(HADITH_LIBRARY_ID)
     .select('collections previews')
-    .lean();
+    .lean()
+    .exec();
+}
 
 async function archiveRequest(
   language: HadithLanguage,
@@ -332,7 +339,7 @@ export async function listHadiths(
       },
     ]);
     const items = rows.slice(0, filters.limit);
-    const last = rows.length === pageSize ? items.at(-1) : undefined;
+    const last = rows.length === pageSize ? items[items.length - 1] : undefined;
     const lastReference = last?.collections
       .find((collection) => collection.source === source)
       ?.number?.toLowerCase();
@@ -351,7 +358,8 @@ export async function listHadiths(
     const items = rows.slice(0, filters.limit);
     return {
       items: await addSourceEntries(items),
-      next: rows.length === pageSize ? (items.at(-1)?.id ?? null) : null,
+      next:
+        rows.length === pageSize ? (items[items.length - 1]?.id ?? null) : null,
     };
   }
   const orderedGrades: readonly HadithGrade[] =
@@ -376,7 +384,7 @@ export async function listHadiths(
     if (rows.length === pageSize) break;
   }
   const items = rows.slice(0, filters.limit);
-  const last = rows.length === pageSize ? items.at(-1) : undefined;
+  const last = rows.length === pageSize ? items[items.length - 1] : undefined;
   return {
     items: await addSourceEntries(items),
     next: last?.id ?? null,

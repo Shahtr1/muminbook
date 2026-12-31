@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { interactiveRateLimitOptions } from '@muminbook/server/interactiveRateLimit';
 import type { CreateSuhufWindow } from '../services/create-suhuf.service.js';
 import {
   getQuranReadingPreferencesHandler,
@@ -25,6 +27,7 @@ export function createSuhufRouter(
   hasWindow?: HasSuhufWindow
 ) {
   const router = Router();
+  router.use(rateLimit(interactiveRateLimitOptions));
   router.post(
     '/open',
     createOpenSourceHandler(createWindow, getFileStates, hasWindow)

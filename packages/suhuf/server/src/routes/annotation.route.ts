@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { interactiveRateLimitOptions } from '@muminbook/server/interactiveRateLimit';
 import type { AccountStorageWrite } from '@muminbook/server/requestOwner';
 import {
   createAnnotationHandler,
@@ -14,6 +16,7 @@ export function createAnnotationRouter(
   withStorageWrite: AccountStorageWrite
 ) {
   const router = Router();
+  router.use(rateLimit(interactiveRateLimitOptions));
   router.get('/', listAnnotationsHandler(resolvePassage));
   router.post('/bookmarks', createBookmarkHandler(resolvePassage));
   router.post('/', createAnnotationHandler(resolvePassage, withStorageWrite));

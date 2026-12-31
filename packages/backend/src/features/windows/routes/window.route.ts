@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { interactiveRateLimitOptions } from '@muminbook/server/interactiveRateLimit';
 import { recordAppUsageHandler } from '../controllers/app-usage.controller.js';
 import {
   createDeleteWindowHandler,
@@ -16,6 +18,7 @@ export function createWindowRouter({
   appRoutes: readonly { path: string; router: Router }[];
 }) {
   const router = Router();
+  router.use(rateLimit(interactiveRateLimitOptions));
 
   router.get('/', createGetWindowsHandler(provisionInitialWorkspace));
   router.post('/usage', recordAppUsageHandler);

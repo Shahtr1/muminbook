@@ -20,6 +20,10 @@
       "muminbook-server-source": "./src/http/requestOwner.ts",
       "default": "./dist/http/requestOwner.js"
     },
+    "./interactiveRateLimit": {
+      "muminbook-server-source": "./src/http/interactiveRateLimit.ts",
+      "default": "./dist/http/interactiveRateLimit.js"
+    },
     "./schemas/book-passage.schema": {
       "muminbook-server-source": "./src/schemas/book-passage.schema.ts",
       "default": "./dist/schemas/book-passage.schema.js"

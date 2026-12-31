@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { interactiveRateLimitOptions } from '@muminbook/server/interactiveRateLimit';
 import {
   requestPrimaryEmailHandler,
   startEmailRecoveryHandler,
@@ -40,6 +41,10 @@ export function createAuthRoutes(
     legacyHeaders: false,
     message: { message: 'Too many requests. Try again shortly.' },
   });
+  const refreshLimit = rateLimit({
+    ...interactiveRateLimitOptions,
+    limit: 120,
+  });
 
   // prefix: /auth
   authRoutes.post('/register', credentialLimit, registerHandler);
@@ -60,9 +65,9 @@ export function createAuthRoutes(
     recoveryLimit,
     confirmDeletionHandler(true)
   );
-  authRoutes.post('/refresh', refreshHandler);
+  authRoutes.post('/refresh', refreshLimit, refreshHandler);
   // The browser sends the path-scoped refresh cookie on this route.
-  authRoutes.post('/refresh/logout', logoutHandler);
+  authRoutes.post('/refresh/logout', refreshLimit, logoutHandler);
   authRoutes.post('/email/verify', credentialLimit, verifyEmailHandler);
   authRoutes.post('/email/reverify', credentialLimit, reverifyEmailHandler);
   authRoutes.post(

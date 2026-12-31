@@ -451,7 +451,6 @@ export function buildExampleConfig(
       isBottomTabOpen: true,
       bottomTab: 'book:sahih',
       bottomPanelSize: 30,
-      reading: [],
       connectionTabs: [translation, commentary, support],
     },
     fileTreeFolders: { [folder]: true },
