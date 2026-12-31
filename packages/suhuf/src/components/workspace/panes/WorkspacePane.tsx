@@ -6,14 +6,14 @@ import { suhufActiveAccent } from '../../../suhufIdentity';
 import type { SuhufPanel } from '../../../types';
 import { useSuhufWorkspaceContext } from '../../../workspace/hooks/useSuhufWorkspaceContext';
 import { getActivePaneTab } from '../../../workspace/workspaceTabs';
-import { DocumentLinkDestination } from '../DocumentLinkDestination';
+import { DocumentLinkPicker } from '../DocumentLinkPicker';
 import { PaneTabs } from '../PaneTabs';
 import { workspaceFrame } from '../workspaceAppearance';
-import { BookLinkDestinationPane } from './BookLinkDestinationPane';
+import { BookLinkPicker } from './BookLinkPicker';
 import { WorkspacePaneContent } from './WorkspacePaneContent';
 
 export function WorkspacePane({
-  panel,
+  panel: pane,
   id,
   basis,
   divisionColors,
@@ -23,16 +23,20 @@ export function WorkspacePane({
   basis?: string;
   divisionColors: QuranDivisionColors;
 }) {
-  const { focusPanel, sourceLink, finishSourceLink, panels } =
-    useSuhufWorkspaceContext();
+  const {
+    focusPanel,
+    sourceLink: linkSelection,
+    finishSourceLink: finishLinkSelection,
+    panels: workspacePanes,
+  } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
-  const [pane, width] = useParentWidth();
+  const [paneRef, width] = useParentWidth();
   const canFocus = (event: {
     target: EventTarget;
     currentTarget: EventTarget;
   }) =>
-    !sourceLink &&
-    !panel.active &&
+    !linkSelection &&
+    !pane.active &&
     event.target instanceof Element &&
     event.currentTarget instanceof Element &&
     event.currentTarget.contains(event.target) &&
@@ -49,15 +53,16 @@ export function WorkspacePane({
     currentTarget: EventTarget;
   }) => {
     if (!canFocus(event) || isAction(event.target)) return;
-    focusPanel(panel.direction);
+    focusPanel(pane.direction);
   };
-  function renderPaneContent() {
-    if (!sourceLink || sourceLink.direction === panel.direction) {
+  function renderTabsOrLinkPicker() {
+    const isPaneWithSelectedText = linkSelection?.direction === pane.direction;
+    if (!linkSelection || isPaneWithSelectedText) {
       return (
-        <PaneTabs panel={panel}>
+        <PaneTabs panel={pane}>
           <WorkspacePaneContent
-            key={panel.activeTabId}
-            panel={panel}
+            key={pane.activeTabId}
+            panel={pane}
             width={width}
             divisionColors={divisionColors}
           />
@@ -65,46 +70,51 @@ export function WorkspacePane({
       );
     }
 
-    if (sourceLink.kind === 'document') {
-      const tabs = panels.flatMap((pane) => pane.tabs ?? []);
-      const openDocuments = [getActivePaneTab(panel), ...tabs]
-        .flatMap((tab) =>
-          tab?.fileType === 'user' &&
-          tab.source &&
-          tab.source !== sourceLink.file
-            ? [
-                {
-                  _id: tab.source,
-                  name: tab.name ?? 'Document',
-                  type: 'file' as const,
-                  fileFormat: 'document' as const,
-                },
-              ]
-            : []
-        )
+    if (linkSelection.kind === 'document') {
+      const activeTab = getActivePaneTab(pane);
+      const allOpenTabs = workspacePanes.flatMap(
+        (workspacePane) => workspacePane.tabs ?? []
+      );
+      const linkableDocuments = [activeTab, ...allOpenTabs]
+        .flatMap((tab) => {
+          if (
+            tab?.fileType !== 'user' ||
+            !tab.source ||
+            tab.source === linkSelection.file
+          )
+            return [];
+
+          return [
+            {
+              _id: tab.source,
+              name: tab.name ?? 'Document',
+              type: 'file' as const,
+              fileFormat: 'document' as const,
+            },
+          ];
+        })
         .filter(
-          (file, index, files) =>
-            files.findIndex((other) => other._id === file._id) === index
+          (document, index, documents) =>
+            documents.findIndex((other) => other._id === document._id) === index
         );
+      const activeTabReplacementMessage = pane.activeTabId
+        ? 'The selected Document temporarily takes the place of this pane?s active tab.'
+        : undefined;
 
       return (
-        <DocumentLinkDestination
-          selectedText={sourceLink.text}
-          openDocuments={openDocuments}
-          limitMessage={
-            panel.activeTabId
-              ? 'The selected Document temporarily takes the place of this pane?s active tab.'
-              : undefined
-          }
-          onAdd={finishSourceLink}
-          onCancel={() => finishSourceLink()}
+        <DocumentLinkPicker
+          selectedText={linkSelection.text}
+          openDocuments={linkableDocuments}
+          limitMessage={activeTabReplacementMessage}
+          onAdd={finishLinkSelection}
+          onCancel={() => finishLinkSelection()}
         />
       );
     }
 
     return (
-      <BookLinkDestinationPane
-        panel={panel}
+      <BookLinkPicker
+        panel={pane}
         width={width}
         divisionColors={divisionColors}
       />
@@ -114,10 +124,10 @@ export function WorkspacePane({
   return (
     <Flex
       as="section"
-      aria-label={panel.direction === 'left' ? 'Left pane' : 'Right pane'}
-      data-suhuf-pane={panel.direction}
-      data-active-pane={panel.active ? '' : undefined}
-      ref={pane}
+      aria-label={pane.direction === 'left' ? 'Left pane' : 'Right pane'}
+      data-suhuf-pane={pane.direction}
+      data-active-pane={pane.active ? '' : undefined}
+      ref={paneRef}
       id={id}
       flex={basis ?? '1'}
       minW={0}
@@ -127,17 +137,17 @@ export function WorkspacePane({
       {...workspaceFrame}
       borderColor={surface.gutter}
       borderTopWidth="2px"
-      borderTopColor={panel.active ? suhufActiveAccent : surface.gutter}
+      borderTopColor={pane.active ? suhufActiveAccent : surface.gutter}
       onFocus={focus}
       onPointerDown={focus}
       onClickCapture={(event) => {
         if (canFocus(event) && isAction(event.target)) {
           // Let the control finish its click before changing pane focus.
-          window.setTimeout(() => focusPanel(panel.direction), 0);
+          window.setTimeout(() => focusPanel(pane.direction), 0);
         }
       }}
     >
-      {renderPaneContent()}
+      {renderTabsOrLinkPicker()}
     </Flex>
   );
 }

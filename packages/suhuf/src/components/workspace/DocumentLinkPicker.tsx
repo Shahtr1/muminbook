@@ -19,7 +19,7 @@ import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { LinkDestinationControls } from './LinkDestinationControls';
 import { linkDestinationSurfaces } from './linkDestinationAppearance';
 
-export function DocumentLinkDestination({
+export function DocumentLinkPicker({
   selectedText,
   openDocuments,
   onAdd,

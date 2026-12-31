@@ -13,7 +13,7 @@ import { useSuhufWorkspaceContext } from '../../../workspace/hooks/useSuhufWorks
 import { LinkDestinationControls } from '../LinkDestinationControls';
 import { WorkspacePaneContent } from './WorkspacePaneContent';
 
-export function BookLinkDestinationPane({
+export function BookLinkPicker({
   panel,
   width,
   divisionColors,
