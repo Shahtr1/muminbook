@@ -156,6 +156,7 @@ export function SahihReadingPreview({
         <SahihFootnotes
           position={footnotesPosition}
           ayat={ayat}
+          textScale={textScale}
           passageStore={passageStore}
           expanded={expanded}
           selection={selection}

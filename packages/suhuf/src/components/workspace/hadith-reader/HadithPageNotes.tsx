@@ -5,7 +5,7 @@ import {
   type HadithSection,
 } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { LuChevronDown } from 'react-icons/lu';
 import { englishHadithReferences } from '../../../hadithReferences';
 import type { HadithReaderSettings } from '../../../types';
@@ -13,15 +13,11 @@ import type { HadithAnnotationAnchor } from './hadithReaderTypes';
 
 function HadithPageSection({
   title,
-  language,
-  headingFontSize,
   children,
   open,
   onOpenChange,
 }: {
   title: string;
-  language?: HadithLanguage;
-  headingFontSize: string;
   children: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,15 +34,13 @@ function HadithPageSection({
     >
       <Flex
         as="summary"
-        lang={language}
-        dir={language === 'ar' ? 'rtl' : undefined}
         align="center"
         justify="space-between"
         gap="3"
         py="3"
         cursor="pointer"
         listStyleType="none"
-        fontSize={headingFontSize}
+        fontSize="1.2em"
         lineHeight="1.35"
         fontWeight="semibold"
         onClick={(event) => {
@@ -69,53 +63,41 @@ export function HadithPageNotes({
   entry,
   current,
   displayedLanguage,
-  headingFontSize,
   annotationAnchor,
   annotationCursor,
   sections,
   changeSection,
-  jumpSection,
 }: {
   entry: HadithEntry;
   current: HadithEntry['ar'];
   displayedLanguage: HadithLanguage;
-  headingFontSize: string;
   annotationAnchor: HadithAnnotationAnchor;
   annotationCursor?: string;
   sections: NonNullable<HadithReaderSettings['sections']>;
   changeSection: (section: HadithSection, open: boolean) => void;
-  jumpSection?: HadithSection;
 }) {
   const { text } = useSemanticColors();
-  const englishReferences = useMemo(
-    () =>
-      displayedLanguage === 'en' && entry?.reference
-        ? englishHadithReferences(entry.reference)
-        : [],
-    [displayedLanguage, entry?.reference]
+  const arabic = displayedLanguage === 'ar';
+  const englishReferences = arabic
+    ? []
+    : englishHadithReferences(entry.reference);
+  const hasExplanation = Boolean(
+    current.explanation ||
+    (!arabic && (entry.en?.explanation || entry.ar.explanation))
   );
-
-  function renderArabicReference(reference: string) {
-    return (
-      <Text
-        data-reading-text=""
-        cursor={annotationCursor}
-        dir="rtl"
-        lang="ar"
-        whiteSpace="pre-wrap"
-        lineHeight="1.75"
-      >
-        {reference}
-      </Text>
-    );
-  }
+  const hasBenefits = Boolean(
+    current.lessons.length ||
+    (!arabic && (entry.en?.lessons.length || entry.ar.lessons.length))
+  );
+  const untranslatedReferences =
+    englishReferences.length <
+    entry.reference.split('\n').filter((line) => line.trim()).length;
 
   return (
     <Stack gap="0">
-      {current.explanation && (
+      {hasExplanation && (
         <HadithPageSection
-          title="Explanation"
-          headingFontSize={headingFontSize}
+          title={arabic ? 'شرح الحديث' : 'Explanation'}
           open={sections.explanation ?? true}
           onOpenChange={(open) => changeSection('explanation', open)}
         >
@@ -124,82 +106,92 @@ export function HadithPageNotes({
             {...annotationAnchor}
             data-reading-hadith-section="explanation"
           >
-            <Text
-              data-reading-text=""
-              cursor={annotationCursor}
-              whiteSpace="pre-wrap"
-              lang={displayedLanguage}
-              dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-            >
-              {current.explanation}
-            </Text>
+            {current.explanation ? (
+              <Text
+                data-reading-text=""
+                cursor={annotationCursor}
+                whiteSpace="pre-wrap"
+                lang={displayedLanguage}
+                dir={arabic ? 'rtl' : 'ltr'}
+              >
+                {current.explanation}
+              </Text>
+            ) : (
+              <Text color={text.secondary}>
+                Explanation unavailable in English.
+              </Text>
+            )}
           </Box>
         </HadithPageSection>
       )}
-      {Boolean(current.lessons?.length) && (
+      {hasBenefits && (
         <HadithPageSection
-          title="Benefits"
-          headingFontSize={headingFontSize}
+          title={arabic ? 'فوائد الحديث' : 'Benefits'}
           open={sections.benefits ?? false}
           onOpenChange={(open) => changeSection('benefits', open)}
         >
-          <Stack
-            as="ul"
-            position="relative"
-            {...annotationAnchor}
-            data-reading-hadith-section="benefits"
-            cursor={annotationCursor}
-            ps="6"
-            gap="1"
-            listStyleType="disc"
-            lang={displayedLanguage}
-            dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-          >
-            {current.lessons.map((lesson, i) => (
-              <li key={i} data-reading-text="">
-                {lesson}
-              </li>
-            ))}
-          </Stack>
+          {current.lessons.length > 0 ? (
+            <Stack
+              as="ul"
+              position="relative"
+              {...annotationAnchor}
+              data-reading-hadith-section="benefits"
+              cursor={annotationCursor}
+              ps="6"
+              gap="1"
+              listStyleType="disc"
+              lang={displayedLanguage}
+              dir={arabic ? 'rtl' : 'ltr'}
+            >
+              {current.lessons.map((lesson, i) => (
+                <li key={i} data-reading-text="">
+                  {lesson}
+                </li>
+              ))}
+            </Stack>
+          ) : (
+            <Text color={text.secondary}>Benefits unavailable in English.</Text>
+          )}
         </HadithPageSection>
       )}
       {entry.reference && (
         <HadithPageSection
-          title={displayedLanguage === 'ar' ? 'المراجع' : 'Source references'}
-          language={displayedLanguage}
-          headingFontSize={headingFontSize}
+          title={arabic ? 'المراجع' : 'Source references'}
           open={sections.references ?? false}
           onOpenChange={(open) => changeSection('references', open)}
         >
-          {englishReferences.length > 0 && (
-            <Stack as="ul" gap="1" ps="6" listStyleType="disc" lang="en">
-              {englishReferences.map((reference, index) => (
-                <li key={index}>{reference}</li>
-              ))}
+          {arabic ? (
+            <Box
+              position="relative"
+              {...annotationAnchor}
+              data-reading-hadith-section="references"
+            >
+              <Text
+                data-reading-text=""
+                cursor={annotationCursor}
+                whiteSpace="pre-wrap"
+              >
+                {entry.reference}
+              </Text>
+            </Box>
+          ) : (
+            <Stack gap="2">
+              {englishReferences.length > 0 && (
+                <Stack as="ul" gap="1" ps="6" listStyleType="disc" lang="en">
+                  {englishReferences.map((reference, index) => (
+                    <li key={index}>{reference}</li>
+                  ))}
+                </Stack>
+              )}
+              {untranslatedReferences && (
+                <Text color={text.secondary}>
+                  {englishReferences.length
+                    ? 'Some source references are unavailable in English.'
+                    : 'Source references unavailable in English.'}
+                </Text>
+              )}
             </Stack>
           )}
-          <Box
-            position="relative"
-            {...annotationAnchor}
-            data-reading-hadith-section="references"
-          >
-            {englishReferences.length === 0 && displayedLanguage === 'en' && (
-              <Text color={text.secondary}>References available in Arabic</Text>
-            )}
-            {englishReferences.length > 0 ? (
-              <chakra.details
-                mt="3"
-                open={jumpSection === 'references' || undefined}
-              >
-                <chakra.summary cursor="pointer">
-                  Original Arabic references
-                </chakra.summary>
-                {renderArabicReference(entry.reference)}
-              </chakra.details>
-            ) : (
-              renderArabicReference(entry.reference)
-            )}
-          </Box>
         </HadithPageSection>
       )}
     </Stack>

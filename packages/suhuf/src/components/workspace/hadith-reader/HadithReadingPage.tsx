@@ -1,9 +1,5 @@
 import { Box, Button, Flex, Link, Stack, Text } from '@chakra-ui/react';
-import {
-  hadithEnglishStatus,
-  type HadithEntry,
-  type HadithLanguage,
-} from '@muminbook/core';
+import type { HadithEntry, HadithLanguage } from '@muminbook/core';
 import { useReadingSelection } from '@muminbook/web/reading/hooks/useReadingSelection';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useRef } from 'react';
@@ -13,6 +9,7 @@ import { tafsirReadingAppearance } from '../tafsirReadingAppearance';
 import { HadithLanguageButton } from './HadithLanguageButton';
 import { HadithPageHeader } from './HadithPageHeader';
 import { HadithPageNotes } from './HadithPageNotes';
+import { hadithEnglishText } from './hadithPageText';
 import type {
   HadithAnnotationAnchor,
   HadithReaderProps,
@@ -44,15 +41,12 @@ export function HadithReadingPage({
   onPassageSelect?: HadithReaderProps['onPassageSelect'];
 }) {
   const { border, icon, text } = useSemanticColors();
-  const { language, sections, jumpSection, changeSection, switchLanguage } =
-    preferences;
+  const { sections, changeSection, switchLanguage } = preferences;
   const { viewport, saveScrollPosition } = position;
   const article = useRef<HTMLDivElement>(null);
   const entryId = entry.id;
-  const switchLanguageLabel =
-    language === 'en' ? 'Read in Arabic' : 'Read in English';
-  const bodyFontSize = `${pageScale * (displayedLanguage === 'ar' ? 1.875 : 1.25)}rem`;
-  const headingFontSize = `${pageScale * (displayedLanguage === 'ar' ? 2.25 : 1.5)}rem`;
+  const arabic = displayedLanguage === 'ar';
+  const bodyFontSize = `${pageScale * (arabic ? 1.5 : 1.25)}rem`;
   useReadingSelection(article, Boolean(onPassageSelect), (range) => {
     if (
       range.startContainer.parentElement?.closest('[data-reading-text]') &&
@@ -88,23 +82,29 @@ export function HadithReadingPage({
       css={{ overflowAnchor: 'none' }}
       onScroll={saveScrollPosition}
     >
-      <Flex
-        position="sticky"
-        top="2"
-        zIndex={1}
-        h="0"
-        pe="3"
-        justify="end"
-        pointerEvents="none"
-      >
-        <HadithLanguageButton
-          switchLanguageLabel={switchLanguageLabel}
-          onSwitchLanguage={switchLanguage}
-        />
-      </Flex>
+      {entry.en && (
+        <Flex
+          position="sticky"
+          top="2"
+          zIndex={1}
+          h="0"
+          pe="3"
+          justify="end"
+          pointerEvents="none"
+        >
+          <HadithLanguageButton
+            switchLanguageLabel={
+              arabic ? 'القراءة بالإنجليزية' : 'Read in Arabic'
+            }
+            onSwitchLanguage={switchLanguage}
+          />
+        </Flex>
+      )}
       <Stack
         as="article"
         ref={article}
+        lang={displayedLanguage}
+        dir={arabic ? 'rtl' : 'ltr'}
         gap={{ base: '5', md: '7' }}
         css={tafsirReadingAppearance.page}
         fontFamily={tafsirReadingAppearance.fontFamily}
@@ -120,19 +120,16 @@ export function HadithReadingPage({
           current={current}
           displayedLanguage={displayedLanguage}
           collectionNumber={collectionNumber}
-          headingFontSize={headingFontSize}
         />
-        {language === 'en' && !entry.en && (
-          <Text role="status" color={icon.default}>
-            {entry.englishStatus === 'pending'
-              ? hadithEnglishStatus.pending
-              : hadithEnglishStatus.unavailable}
-          </Text>
-        )}
         {entry.sourceEntries && (
-          <Stack gap="1" aria-label="Hadith source entries">
+          <Stack
+            gap="1"
+            aria-label={arabic ? 'روايات الحديث' : 'Hadith source entries'}
+          >
             <Text color={icon.default}>
-              {entry.sourceEntries.length} source entries
+              {arabic
+                ? `عدد الروايات: ${entry.sourceEntries.length}`
+                : `${entry.sourceEntries.length} source entries`}
             </Text>
             <Flex gap="1" wrap="wrap">
               {entry.sourceEntries.map(({ id, label }, index) => (
@@ -147,29 +144,37 @@ export function HadithReadingPage({
                   aria-pressed={entry.id === id}
                   onClick={() => onSelectSourceEntry(id)}
                 >
-                  {label ?? `Source entry ${index + 1}`}
+                  {arabic
+                    ? `الرواية ${index + 1}`
+                    : (hadithEnglishText(label) ?? `Source entry ${index + 1}`)}
                 </Button>
               ))}
             </Flex>
           </Stack>
         )}
-        <Box
-          as="blockquote"
-          position="relative"
-          {...annotationAnchor}
-          data-reading-hadith-section=""
-          cursor={annotationCursor}
-        >
-          <Text
-            data-reading-text=""
-            dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-            lang={displayedLanguage}
-            whiteSpace="pre-wrap"
-            lineHeight={displayedLanguage === 'ar' ? '1.85' : '1.75'}
+        {current.text ? (
+          <Box
+            as="blockquote"
+            position="relative"
+            {...annotationAnchor}
+            data-reading-hadith-section=""
+            cursor={annotationCursor}
           >
-            {current.text}
+            <Text
+              data-reading-text=""
+              dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+              lang={displayedLanguage}
+              whiteSpace="pre-wrap"
+              lineHeight={displayedLanguage === 'ar' ? '1.85' : '1.75'}
+            >
+              {current.text}
+            </Text>
+          </Box>
+        ) : (
+          <Text role="status" color={text.secondary}>
+            Hadith text unavailable in English.
           </Text>
-        </Box>
+        )}
         {current.attribution && (
           <Text
             color={text.secondary}
@@ -184,12 +189,10 @@ export function HadithReadingPage({
           entry={entry}
           current={current}
           displayedLanguage={displayedLanguage}
-          headingFontSize={headingFontSize}
           annotationAnchor={annotationAnchor}
           annotationCursor={annotationCursor}
           sections={sections}
           changeSection={changeSection}
-          jumpSection={jumpSection}
         />
         <Flex
           as="footer"
@@ -206,7 +209,7 @@ export function HadithReadingPage({
             target="_blank"
             rel="noreferrer"
           >
-            HadeethEnc {entry.id}
+            {arabic ? 'موسوعة الأحاديث النبوية' : 'HadeethEnc'} {entry.id}
           </Link>
         </Flex>
       </Stack>

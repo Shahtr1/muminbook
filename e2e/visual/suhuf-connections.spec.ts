@@ -3726,16 +3726,28 @@ test('Connections scrolls across every supported book', async ({
       await expect(
         text.getByRole('button', { name: 'Read in Arabic' })
       ).toBeInViewport();
-      const mobileTools = page.getByRole('button', {
-        name: 'Connection reading controls',
-      });
-      if (info.project.name === 'mobile') await mobileTools.click();
-      const rail = page.getByRole('navigation', {
-        name: 'Connection reading tools',
-      });
-      await expect(rail).toBeVisible();
-      await expect(rail.getByText('#3942')).toHaveCount(0);
     }
+    const mobileTools = page.getByRole('button', {
+      name: 'Connection reading controls',
+    });
+    if (info.project.name === 'mobile') await mobileTools.click();
+    const rail = page.getByRole('navigation', {
+      name: 'Connection reading tools',
+    });
+    await expect(rail).toBeVisible();
+    if (hadith) await expect(rail.getByText('#3942')).toHaveCount(0);
+    const readFontSize = () =>
+      text
+        .locator('[data-reading-text]')
+        .first()
+        .evaluate((element) =>
+          Number.parseFloat(getComputedStyle(element).fontSize)
+        );
+    const originalSize = await readFontSize();
+    await rail.getByRole('button', { name: 'Decrease text size' }).click();
+    await expect.poll(readFontSize).toBeLessThan(originalSize);
+    await rail.getByRole('button', { name: 'Increase text size' }).click();
+    await expect.poll(readFontSize).toBeCloseTo(originalSize);
     measurements.push({ source, ...measurement });
   }
   await info.attach('connections-scroll', {
@@ -4432,7 +4444,7 @@ for (const mode of ['light', 'dark']) {
     expect(decreaseBox.y + decreaseBox.height).toBeLessThanOrEqual(
       referenceBox.y + 1
     );
-    expect(toolbarBox.width).toBeCloseTo(34, 0);
+    await expect(toolbar).toHaveCSS('width', '34px');
     await expect(increase).toHaveCSS(
       'font-size',
       info.project.name === 'mobile' ? '12px' : '14px'
@@ -4489,6 +4501,18 @@ for (const mode of ['light', 'dark']) {
       .click();
     const footnotes = bottom.getByRole('region', { name: 'Footnote text' });
     await expect(footnotes).toContainText('Fixture translator footnote.');
+    const footnote = footnotes.getByText('Fixture translator footnote.');
+    const readFootnoteSize = () =>
+      footnote.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize)
+      );
+    const initialFootnoteSize = await readFootnoteSize();
+    if (mobile) await menu.click();
+    await increase.click();
+    await expect.poll(readFootnoteSize).toBeGreaterThan(initialFootnoteSize);
+    await decrease.click();
+    await expect.poll(readFootnoteSize).toBeCloseTo(initialFootnoteSize);
+    if (mobile) await menu.click();
     const textBox = (await bottom
       .getByRole('region', { name: 'Book text' })
       .boundingBox())!;

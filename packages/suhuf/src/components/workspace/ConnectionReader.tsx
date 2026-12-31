@@ -330,6 +330,7 @@ export function ConnectionReader({
                           <SahihFootnotes
                             position="right"
                             ayat={ayat}
+                            textScale={textScale}
                             passageStore={passageStore}
                             selection={footnoteSelection}
                             expanded={footnotesOpen}

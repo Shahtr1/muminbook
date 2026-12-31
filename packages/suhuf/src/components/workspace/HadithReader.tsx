@@ -1,11 +1,13 @@
 import { Flex, Text } from '@chakra-ui/react';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { useMemo } from 'react';
 import { hadithArabicFont } from '../../fonts/hadithTypography';
 import { HadithPageNavigation } from './hadith-reader/HadithPageNavigation';
 import { HadithReaderSidebar } from './hadith-reader/HadithReaderSidebar';
 import { HadithReaderTools } from './hadith-reader/HadithReaderTools';
 import { HadithReadingPage } from './hadith-reader/HadithReadingPage';
+import { hadithPageText } from './hadith-reader/hadithPageText';
 import type { HadithReaderProps } from './hadith-reader/hadithReaderTypes';
 import { useHadithNavigation } from './hadith-reader/hooks/useHadithNavigation';
 import { useHadithReaderPreferences } from './hadith-reader/hooks/useHadithReaderPreferences';
@@ -35,7 +37,10 @@ export function HadithReader(props: HadithReaderProps) {
   const { entry, loading, failed, retry, chooseSourceEntry } = navigation;
   const displayedLanguage = language === 'en' && entry?.en ? 'en' : 'ar';
   const pageScale = (textScale?.[displayedLanguage] ?? 100) / 100;
-  const current = entry?.[displayedLanguage];
+  const current = useMemo(
+    () => entry && hadithPageText(entry, displayedLanguage),
+    [entry, displayedLanguage]
+  );
   const entryId = entry?.id;
   const activeSource = entry?.collections.some(
     (collection) => collection.source === source
@@ -52,7 +57,7 @@ export function HadithReader(props: HadithReaderProps) {
     onPositionChange: props.onPositionChange,
     entryId,
     activeSource,
-    language,
+    language: displayedLanguage,
     onSaveJumpSettings: saveJumpSettings,
   });
 
@@ -98,6 +103,7 @@ export function HadithReader(props: HadithReaderProps) {
           showAnnotations={Boolean(onBookmark)}
           navigation={navigation}
           preferences={preferences}
+          displayedLanguage={displayedLanguage}
         />
       )}
       <Flex
@@ -114,7 +120,7 @@ export function HadithReader(props: HadithReaderProps) {
         {entry && !readOnly && (
           <HadithPageNavigation
             navigation={navigation}
-            language={language}
+            language={displayedLanguage}
             pageScale={pageScale}
           />
         )}

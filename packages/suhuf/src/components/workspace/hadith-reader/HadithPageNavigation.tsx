@@ -3,6 +3,7 @@ import { type HadithEntry, type HadithLanguage } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { LuArrowLeft, LuArrowRight } from 'react-icons/lu';
 import { tafsirReadingAppearance } from '../tafsirReadingAppearance';
+import { hadithEnglishText } from './hadithPageText';
 import type { useHadithNavigation } from './hooks/useHadithNavigation';
 
 function HadithTurnButton({
@@ -24,18 +25,29 @@ function HadithTurnButton({
 }) {
   const { text } = useSemanticColors();
   const previous = direction === 'previous';
-  const label = previous
-    ? 'Previous hadith'
-    : retry
-      ? 'Retry next hadith'
-      : 'Next hadith';
-  const titleLanguage = language === 'en' && destination?.en ? 'en' : 'ar';
-  const title = destination?.[titleLanguage]?.title;
+  const arabic = language === 'ar';
+  const labels = arabic
+    ? {
+        previous: 'الحديث السابق',
+        next: 'الحديث التالي',
+        retry: 'إعادة محاولة تحميل الحديث التالي',
+      }
+    : {
+        previous: 'Previous hadith',
+        next: 'Next hadith',
+        retry: 'Retry next hadith',
+      };
+  const label = labels[retry ? 'retry' : direction];
+  const title = arabic
+    ? destination?.ar.title
+    : hadithEnglishText(destination?.en?.title);
   return (
     <Button
       aria-label={label}
+      lang={language}
       variant="ghost"
       size="sm"
+      fontSize="inherit"
       disabled={disabled}
       loading={loading}
       onClick={onClick}
@@ -52,7 +64,7 @@ function HadithTurnButton({
         {previous ? <LuArrowLeft /> : <LuArrowRight />}
       </Box>
       <Stack as="span" gap="0" minW={0} align={previous ? 'start' : 'end'}>
-        <Text as="span" fontSize="xs" fontWeight="semibold">
+        <Text as="span" fontWeight="semibold">
           {label}
         </Text>
         {title && (
@@ -60,11 +72,9 @@ function HadithTurnButton({
             as="span"
             truncate
             maxW="full"
-            fontSize="xs"
             fontWeight="normal"
             color={text.secondary}
-            lang={titleLanguage}
-            dir={titleLanguage === 'ar' ? 'rtl' : 'ltr'}
+            dir={arabic ? 'rtl' : 'ltr'}
           >
             {title}
           </Text>
@@ -100,7 +110,7 @@ export function HadithPageNavigation({
       borderTopWidth="1px"
       borderColor={border.default}
       fontFamily={tafsirReadingAppearance.fontFamily}
-      fontSize={`${pageScale}rem`}
+      fontSize={`${pageScale * 0.75}rem`}
     >
       <HadithTurnButton
         direction="previous"

@@ -17,7 +17,7 @@ it('labels recognized titles and preserves the supplied volume, page, and number
     'Sahih Muslim · Vol. 3, p. 1333, hadith 1709',
     'Irshad al-Sari (commentary on Sahih al-Bukhari) · Vol. 1, p. 99',
     'Umdat al-Qari (commentary on Sahih al-Bukhari) · Vol. 24, p. 277',
-    'Sunan Abi Dawud · Vol. ١, p. ٤٤, hadith ٥١',
+    'Sunan Abi Dawud · Vol. 1, p. 44, hadith 51',
   ]);
 });
 

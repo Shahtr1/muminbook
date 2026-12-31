@@ -1,4 +1,4 @@
-import { type HadithCollection } from '@muminbook/core';
+import { type HadithCollection, type HadithLanguage } from '@muminbook/core';
 import { BookAnnotationsList } from '../../sidebar/BookAnnotationsList';
 import { HadithSidebarList } from '../../sidebar/HadithSidebarList';
 import { ReadingSidebar } from '../../sidebar/ReadingSidebarPanel';
@@ -11,12 +11,14 @@ export function HadithReaderSidebar({
   showAnnotations,
   navigation,
   preferences,
+  displayedLanguage,
 }: {
   source: HadithCollection;
   width?: number;
   showAnnotations: boolean;
   navigation: ReturnType<typeof useHadithNavigation>;
   preferences: ReturnType<typeof useHadithReaderPreferences>;
+  displayedLanguage: HadithLanguage;
 }) {
   const {
     entry,
@@ -32,7 +34,7 @@ export function HadithReaderSidebar({
     changeOrder,
     chooseRow,
   } = navigation;
-  const { tab, showTab, language } = preferences;
+  const { tab, showTab } = preferences;
 
   return (
     <ReadingSidebar
@@ -50,7 +52,7 @@ export function HadithReaderSidebar({
           rows={{
             items,
             source,
-            language,
+            language: displayedLanguage,
             activeId: activeRowId,
             onSelect: chooseRow,
             nextPageError: passages.isFetchNextPageError,

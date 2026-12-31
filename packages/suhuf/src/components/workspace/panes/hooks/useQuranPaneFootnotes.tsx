@@ -12,7 +12,7 @@ type FootnoteControls = Pick<
 export function useQuranPaneFootnotes({
   source,
   onDestinationSelect,
-  reader: { passageStore, readingSettings },
+  reader: { passageStore, readingSettings, textScale },
 }: Pick<
   BookReaderProps,
   'source' | 'onDestinationSelect' | 'reader'
@@ -45,6 +45,7 @@ export function useQuranPaneFootnotes({
     renderTranslationFooter: (ayat) => (
       <SahihFootnotes
         ayat={ayat}
+        textScale={textScale}
         passageStore={passageStore}
         selection={footnoteSelection}
         expanded={footnotesOpen}

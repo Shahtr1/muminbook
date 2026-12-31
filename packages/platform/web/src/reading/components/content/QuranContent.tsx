@@ -58,10 +58,10 @@ export const QuranContent = memo(function QuranContent({
   const { overlay } = useSemanticColors();
   const selectionStyles = useAyahSelectionStyles(interaction?.backgrounds);
   const compact = useBreakpointValue({ base: true, md: false }) ?? true;
-  const ayahMarkerSize = compact ? 30 : 40;
-  const sourceAyahMarkerSize = compact ? 28 : 34;
   const scale = textScale / 100;
-  const fontSize = (compact ? 32 : 35) * scale;
+  const ayahMarkerSize = (compact ? 30 : 40) * scale;
+  const sourceAyahMarkerSize = (compact ? 28 : 34) * scale;
+  const fontSize = (compact ? 30 : 32) * scale;
   const usesIndopak = data.some(
     ({ content }) => content.script === 'indopak-nastaleeq'
   );
@@ -87,6 +87,7 @@ export const QuranContent = memo(function QuranContent({
               name={surah.name}
               surah={passage?.divisions.surah ?? surah.uuid}
               juz={passage?.divisions.juz}
+              scale={scale}
             />
           ),
         });
@@ -114,8 +115,8 @@ export const QuranContent = memo(function QuranContent({
         ayah.content.text.endsWith(` ${end.text}`)
           ? {
               text: end.text,
-              fontSize: compact ? 35 : 44,
-              inlinePadding: compact ? 2 : 3,
+              fontSize: (compact ? 32 : 40) * scale,
+              inlinePadding: (compact ? 2 : 3) * scale,
             }
           : undefined;
       const markerSize = sourceMarker ? sourceAyahMarkerSize : ayahMarkerSize;
@@ -156,6 +157,7 @@ export const QuranContent = memo(function QuranContent({
     compact,
     ayahMarkerSize,
     sourceAyahMarkerSize,
+    scale,
     wrapMarker,
   ]);
   const active = interaction?.active;
@@ -197,7 +199,7 @@ export const QuranContent = memo(function QuranContent({
       fontFamily={usesIndopak ? 'IndoPakNastaleeq' : 'ArabicFont'}
       textAlign="right"
       lineHeight={lineHeight}
-      blockHeight={56}
+      blockHeight={Math.ceil(56 * scale)}
       rowDividerColor={overlay.strong}
       fontSize={`${fontSize}px`}
       css={{

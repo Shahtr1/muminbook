@@ -71,7 +71,7 @@ export const TafsirContent = memo(function TafsirContent({
                 passage,
                 selectable: true,
                 presentation,
-                fontScale: presentation === 'arabic' ? 1.6 : undefined,
+                fontScale: presentation === 'arabic' ? 1.35 : undefined,
                 centered: presentation !== undefined,
               };
             }

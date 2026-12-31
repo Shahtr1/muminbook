@@ -6,17 +6,18 @@ import type { SourceAyahMarker } from '../../types';
 export function AyahMarker({
   number,
   size,
-  inHeading = false,
+  headingScale,
   compact = false,
   source,
 }: {
   number: number;
   size: number;
-  inHeading?: boolean;
+  headingScale?: number;
   compact?: boolean;
   source?: SourceAyahMarker;
 }) {
   const frame = useColorModeValue('ayat-dark.svg', 'ayat-light.svg');
+  const inHeading = headingScale !== undefined;
   if (source) {
     return (
       <Box
@@ -49,7 +50,9 @@ export function AyahMarker({
       as="span"
       display="inline-block"
       userSelect="none"
-      boxSize={inHeading ? `min(${size}px, 9cqw)` : `${size}px`}
+      boxSize={
+        inHeading ? `min(${size}px, ${9 * headingScale}cqw)` : `${size}px`
+      }
       backgroundImage={inHeading ? undefined : `url(/images/frames/${frame})`}
       backgroundSize="contain"
       backgroundRepeat="no-repeat"

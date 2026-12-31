@@ -35,7 +35,11 @@ export function englishHadithReferences(reference: string) {
         line.slice(opening)
       );
     if (!title || !location) return [];
-    const [, volume, page, number] = location;
+    const [, volume, page, number] = location.map((part) =>
+      part?.replace(/[٠-٩۰-۹]/g, (digit) =>
+        String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10)
+      )
+    );
     return [
       `${title} · Vol. ${volume}, p. ${page}${number ? `, hadith ${number}` : ''}`,
     ];

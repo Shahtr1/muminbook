@@ -24,7 +24,7 @@ export function quranAyahUuid(
 }
 
 export const READING_TEXT_SCALE = {
-  min: 70,
+  min: 60,
   max: 160,
   default: 100,
   step: 10,

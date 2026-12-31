@@ -55,7 +55,11 @@ const record = {
 const alternative = {
   ...record,
   id: 66512,
-  en: { ...en, text: 'The other source entry has its own wording.' },
+  en: {
+    ...en,
+    text: 'The other source entry has its own wording.',
+    explanation: ar.text,
+  },
 };
 const pending = {
   ...record,
@@ -298,9 +302,9 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
         .click();
     }
   }
-  const mainExplanation = mainText
-    .locator('details')
-    .filter({ hasText: 'Explanation' });
+  const mainExplanation = mainText.locator(
+    'details:has([data-reading-hadith-section="explanation"])'
+  );
   const connectedExplanation = connectedText
     .locator('details')
     .filter({ hasText: 'Explanation' });
@@ -324,7 +328,7 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
     element.scrollTop = 315;
   });
   await expect(
-    mainText.getByRole('button', { name: 'Read in English' })
+    mainText.getByRole('button', { name: 'القراءة بالإنجليزية' })
   ).toBeInViewport();
   await main.getByRole('tab', { name: other.label, exact: true }).click();
   const mainKey = positionKey(['reading', source, 'surah', 1]);
@@ -409,18 +413,12 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
 
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   await main.getByRole('button', { name: 'Hadiths', exact: true }).click();
-  await mainText.getByRole('button', { name: 'Read in English' }).click();
+  await mainText.getByRole('button', { name: 'القراءة بالإنجليزية' }).click();
   await mainText.getByText('Source references', { exact: true }).click();
   await expect(
     mainText.getByText('Sahih al-Bukhari · Vol. 1, p. 12, hadith 18')
   ).toBeVisible();
-  await mainText
-    .getByText('Original Arabic references', { exact: true })
-    .click();
-  await expect(mainText.getByText(tallRecord.reference)).toHaveAttribute(
-    'lang',
-    'ar'
-  );
+  await expect(mainText.getByText(tallRecord.reference)).toHaveCount(0);
   await mainText.getByText('Source references', { exact: true }).click();
   await mainExplanation.locator('summary').click();
   const excerpt = 'Explanation paragraph 14';
@@ -626,7 +624,14 @@ for (const theme of ['light', 'dark']) {
       title: 'Hadith reader',
       config: {
         panels: [
-          { direction: 'left', active: true, fileType: 'reading', source },
+          {
+            direction: 'left',
+            active: true,
+            fileType: 'reading',
+            source,
+            tabs: [{ id: `book:${source}`, fileType: 'reading', source }],
+            activeTabId: `book:${source}`,
+          },
         ],
       },
     };
@@ -840,8 +845,12 @@ for (const theme of ['light', 'dark']) {
     const explanation = reader.getByText(en.explanation, { exact: true });
     await expect(explanation).toBeVisible();
     await reader.getByText('Source references', { exact: true }).click();
-    const reference = reader.getByText(record.reference, { exact: true });
-    await expect(reference).toHaveCSS('font-family', /Amiri/);
+    const reference = reader.getByText(
+      'Source references unavailable in English.'
+    );
+    await expect(
+      reader.getByText(record.reference, { exact: true })
+    ).toHaveCount(0);
     await expect(reference).toHaveCSS('font-size', '20px');
     await expect(reference).toBeVisible();
     const fontSize = (element: Element) =>
@@ -887,6 +896,12 @@ for (const theme of ['light', 'dark']) {
     await expect(heading).toBeVisible();
     await reader.getByRole('button', { name: /Also in al-Nawawi/ }).click();
     await expect(passage).toHaveText(alternative.en.text);
+    await expect(
+      reader.getByText('Explanation unavailable in English.')
+    ).toBeVisible();
+    await expect(reader.locator('article')).not.toContainText(
+      /\p{Script=Arabic}/u
+    );
     await reader.getByRole('button', { name: 'Source entry 1' }).click();
     await expect(passage).toHaveText(en.text);
     await expect(
@@ -918,19 +933,25 @@ for (const theme of ['light', 'dark']) {
     await expect(passage).toHaveText(ar.text);
     await expect(passage).toHaveAttribute('dir', 'rtl');
     await expect(passage).toHaveCSS('font-family', /Amiri/);
-    await expect(passage).toHaveCSS('font-size', '30px');
+    await expect(passage).toHaveCSS('font-size', '24px');
+    await expect(reader.getByText('Explanation', { exact: true })).toHaveCount(
+      0
+    );
+    await expect(
+      reader.getByText('Source references', { exact: true })
+    ).toHaveCount(0);
     await expect
       .poll(() =>
         page.evaluate(
           async () =>
-            (await document.fonts.load('30px Amiri', 'نص الحديث')).length
+            (await document.fonts.load('24px Amiri', 'نص الحديث')).length
         )
       )
       .toBeGreaterThan(0);
     await reader.screenshot({
       path: info.outputPath('hadith-book-arabic.png'),
     });
-    await reader.getByRole('button', { name: 'Read in English' }).click();
+    await reader.getByRole('button', { name: 'القراءة بالإنجليزية' }).click();
     await reader.screenshot({ path: info.outputPath('hadith-book-page.png') });
 
     const rail = page.getByRole('button', { name: 'Hadiths', exact: true });
@@ -1010,25 +1031,14 @@ for (const theme of ['light', 'dark']) {
       nextPage.resolve();
     }
     const weakRow = sidebar.getByRole('button', {
-      name: new RegExp(`Da‘if.*${pending.ar.title}`),
+      name: /Da‘if.*English is pending/,
     });
     await expect(weakRow).toBeAttached();
     const reason = weakRow.getByText(
       'English is pending for this Arabic revision.'
     );
     await expect(reason).toHaveCSS('color', secondaryColor);
-    await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
-      'font-family',
-      /Amiri/
-    );
-    await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
-      'font-size',
-      info.project.name === 'mobile' ? '19px' : '21px'
-    );
-    await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
-      '-webkit-line-clamp',
-      '2'
-    );
+    await expect(weakRow.getByText(pending.ar.title)).toHaveCount(0);
     await expect(
       weakRow.locator('xpath=ancestor::*[@role="listitem"]')
     ).toHaveCSS('height', info.project.name === 'mobile' ? '108px' : '124px');
@@ -1141,13 +1151,15 @@ for (const theme of ['light', 'dark']) {
     ).toHaveCount(0);
     await expect(passage).toHaveText(en.text);
     await weakRow.click();
-    await expect(reader.getByRole('status')).toHaveText(
-      'English is pending for this Arabic revision.'
-    );
+    await expect(
+      reader.getByRole('button', { name: /Read in Arabic|القراءة بالإنجليزية/ })
+    ).toHaveCount(0);
     await expect(passage).toHaveAttribute('lang', 'ar');
-    await expect(reader.getByText('Da‘if · ضعيف')).toBeVisible();
+    await expect(reader.getByText('ضعيف', { exact: true })).toBeVisible();
     if (info.project.name === 'mobile') await rail.click();
-    await expect(weakRow).toHaveAttribute('aria-current', 'true');
+    await expect(
+      sidebar.getByRole('button', { name: new RegExp(pending.ar.title) })
+    ).toHaveAttribute('aria-current', 'true');
     await page.getByRole('button', { name: 'Comments', exact: true }).click();
     await sidebar
       .getByRole('button', { name: /Compare this Arabic wording/ })

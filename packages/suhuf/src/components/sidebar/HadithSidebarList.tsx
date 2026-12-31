@@ -44,6 +44,7 @@ import { List, useListCallbackRef, type RowComponentProps } from 'react-window';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { hadithArabicFont } from '../../fonts/hadithTypography';
+import { hadithEnglishText } from '../workspace/hadith-reader/hadithPageText';
 
 const gradePalettes = {
   sahih: 'green',
@@ -52,7 +53,13 @@ const gradePalettes = {
   other: 'purple',
 } as const satisfies Record<HadithGrade, string>;
 
-function HadithGradePill({ grade }: { grade: HadithGrade }) {
+function HadithGradePill({
+  grade,
+  language = 'en',
+}: {
+  grade: HadithGrade;
+  language?: HadithLanguage;
+}) {
   return (
     <Badge
       variant="subtle"
@@ -62,7 +69,7 @@ function HadithGradePill({ grade }: { grade: HadithGrade }) {
       flexShrink={0}
       px="2"
     >
-      {hadithGrades[grade].en}
+      {hadithGrades[grade][language]}
     </Badge>
   );
 }
@@ -72,10 +79,6 @@ export type HadithGradeFilter = HadithGrade | 'all';
 const arabicTitleSize = { base: '19px', md: '21px' };
 const hadithRowHeight = { base: 108, md: 124 };
 const listFadeSize = 10;
-
-function titleLanguage(item: HadithEntry, language: HadithLanguage) {
-  return language === 'en' && item.en ? 'en' : 'ar';
-}
 
 function englishFallback(item: HadithEntry, language: HadithLanguage) {
   if (language !== 'en' || item.en) return;
@@ -151,9 +154,8 @@ function HadithRow({
   const number = item.collections.find(
     (collection) => collection.source === source
   )?.number;
-  const displayedLanguage = titleLanguage(item, language);
-  const isArabic = displayedLanguage === 'ar';
-  const title = item[displayedLanguage]?.title ?? item.ar.title;
+  const isArabic = language === 'ar';
+  const title = isArabic ? item.ar.title : hadithEnglishText(item.en?.title);
   const reason = englishFallback(item, language);
   return (
     <DivisionRowFrame
@@ -166,12 +168,12 @@ function HadithRow({
       activeColor={icon.hover}
       tooltip={
         <Text
-          lang={displayedLanguage}
+          lang={language}
           dir={isArabic ? 'rtl' : 'ltr'}
           fontFamily={isArabic ? hadithArabicFont : undefined}
           fontSize={isArabic ? arabicTitleSize : undefined}
         >
-          {title}
+          {title ?? reason ?? 'Hadith title unavailable in English'}
         </Text>
       }
       tooltipStyles={{
@@ -196,7 +198,7 @@ function HadithRow({
         <Text fontVariantNumeric="tabular-nums" fontWeight="medium">
           {number && `#${number}`}
         </Text>
-        <HadithGradePill grade={item.grade} />
+        <HadithGradePill grade={item.grade} language={language} />
       </Flex>
       {reason && (
         <Text
@@ -211,7 +213,7 @@ function HadithRow({
       )}
       <Text
         lineClamp={isArabic ? 2 : 3}
-        lang={displayedLanguage}
+        lang={language}
         dir={isArabic ? 'rtl' : 'ltr'}
         fontFamily={isArabic ? hadithArabicFont : undefined}
         textAlign="justify"
@@ -220,7 +222,7 @@ function HadithRow({
         fontSize={isArabic ? arabicTitleSize : { base: '10px', md: '13px' }}
         fontWeight={{ base: 'normal', md: 'medium' }}
       >
-        {title}
+        {title ?? (reason ? null : 'Hadith title unavailable in English')}
       </Text>
       {item.sourceEntries && (
         <Text
@@ -228,7 +230,9 @@ function HadithRow({
           fontSize={{ base: '10px', md: '12px' }}
           textAlign="start"
         >
-          {item.sourceEntries.length} source entries
+          {isArabic
+            ? `عدد الروايات: ${item.sourceEntries.length}`
+            : `${item.sourceEntries.length} source entries`}
         </Text>
       )}
     </DivisionRowFrame>
@@ -338,7 +342,11 @@ function HadithListMenu<Value extends string>({
               display="flex"
               flexDirection="column"
               onValueChange={(details) => {
-                if (!Object.hasOwn(choices, details.value)) return;
+                if (
+                  details.value === null ||
+                  !Object.hasOwn(choices, details.value)
+                )
+                  return;
                 onChange(details.value as Value);
                 changeOpen(false);
               }}

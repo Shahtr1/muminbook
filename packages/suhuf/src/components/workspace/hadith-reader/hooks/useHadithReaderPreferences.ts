@@ -83,7 +83,6 @@ export function useHadithReaderPreferences({
     language,
     switchLanguage,
     sections,
-    jumpSection,
     changeSection,
     closeSidebarOnTouch,
     saveJumpSettings,

@@ -13,15 +13,14 @@ export function HadithPageHeader({
   current,
   displayedLanguage,
   collectionNumber,
-  headingFontSize,
 }: {
   entry: HadithEntry;
   current: HadithEntry['ar'];
   displayedLanguage: HadithLanguage;
   collectionNumber?: string;
-  headingFontSize: string;
 }) {
   const { text } = useSemanticColors();
+  const arabic = displayedLanguage === 'ar';
   return (
     <Stack as="header" gap="3" textAlign="center">
       <Flex
@@ -37,14 +36,14 @@ export function HadithPageHeader({
             letterSpacing="0.06em"
             fontVariantNumeric="tabular-nums"
           >
-            Hadith {collectionNumber}
+            {arabic ? 'الحديث' : 'Hadith'} {collectionNumber}
           </Text>
         )}
       </Flex>
       <chakra.h2
         fontFamily="inherit"
         fontWeight="medium"
-        fontSize={headingFontSize}
+        fontSize="1.2em"
         lineHeight="1.35"
         textWrap="balance"
         lang={displayedLanguage}
@@ -54,10 +53,7 @@ export function HadithPageHeader({
       </chakra.h2>
       <Flex align="center" justify="center" gapX="3" gapY="1" wrap="wrap">
         <Text color={text.secondary}>
-          {hadithGrades[entry.grade].en} ·{' '}
-          <Box as="span" lang="ar">
-            {entry.ar.grade || hadithGrades[entry.grade].ar}
-          </Box>
+          {current.grade || hadithGrades[entry.grade][displayedLanguage]}
         </Text>
       </Flex>
       <Flex
