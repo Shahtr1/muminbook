@@ -27,7 +27,10 @@ describe('authenticate', () => {
       payload: { userId, sessionId, role: RoleType.User },
       error: null,
     });
-    vi.mocked(SessionModel.findOne).mockResolvedValue({ userId } as Session);
+    vi.mocked(SessionModel.findOne).mockResolvedValue({
+      userId,
+      sessionVersion: 'current',
+    } as Session);
     vi.mocked(UserModel.exists).mockResolvedValue({ _id: userId });
   });
 
@@ -50,7 +53,7 @@ describe('authenticate', () => {
       });
       expect(UserModel.exists).toHaveBeenCalledWith({
         _id: userId,
-        sessionVersion: null,
+        sessionVersion: 'current',
         accountStatus: { $in: ['active', null] },
       });
       expect(req).toMatchObject({ userId, sessionId, role });

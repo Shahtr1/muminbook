@@ -26,21 +26,7 @@ const folderPath = z
 export const folderQueryPath = folderPath.optional();
 export const resourceIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
-// Older clients can send encoded paths in JSON bodies. Express already decodes query strings.
-const encodedFolderPath = z.string().max(maxPathLength * 3);
-const bodyFolderPath = encodedFolderPath
-  .transform((value, context) => {
-    try {
-      return normalizeSlashes(decodeURIComponent(value));
-    } catch {
-      context.addIssue({
-        code: 'custom',
-        message: 'Choose a valid folder path.',
-      });
-      return z.NEVER;
-    }
-  })
-  .pipe(folderPath);
+const bodyPath = z.string().max(maxPathLength);
 
 export const resourceSchema = z
   .strictObject({
@@ -48,7 +34,7 @@ export const resourceSchema = z
     type: z.enum(['file', 'folder'], {
       message: "Type must be 'file' or 'folder'",
     }),
-    path: encodedFolderPath,
+    path: bodyPath,
     fileFormat: z.literal('document').optional(),
   })
   .refine(
@@ -59,13 +45,11 @@ export const resourceSchema = z
   );
 
 export const dstPathSchema = z.strictObject({
-  // Released clients include the resource ID in both the URL and body.
-  id: resourceIdSchema.optional(),
-  destinationPath: encodedFolderPath.min(1, 'Destination path is required'),
+  destinationPath: bodyPath.min(1, 'Destination path is required'),
 });
 
-export function decodeResourcePath(value: string) {
-  return bodyFolderPath.parse(value);
+export function normalizeResourcePath(path: string) {
+  return folderPath.parse(normalizeSlashes(path));
 }
 
 export function checkResourcePath(path: string) {

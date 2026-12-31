@@ -82,16 +82,15 @@ for (const { mode, synced, title } of scenarios) {
       [1, firstAyahMarker],
       [2, secondAyahMarker],
     ]);
-    const legacyLayout = { showReadingToolbars: false };
     const workspace: Suhuf = {
       _id: 'quran-visual',
       title: 'Quran reader',
       config: {
-        layout: {
-          ...legacyLayout,
-          reading: [
-            { direction: 'left', sidebar: 'list', sidebarOpen: !synced },
-          ],
+        readingFiles: {
+          [readingFileKey('indopak')]: {
+            sidebar: 'list',
+            sidebarOpen: !synced,
+          },
         },
         panels: [
           {
@@ -99,13 +98,19 @@ for (const { mode, synced, title } of scenarios) {
             direction: 'left',
             fileType: 'reading',
             source: 'indopak',
-            ...(synced && {
-              activeTabId: 'book:indopak',
-              tabs: [
-                { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
-                { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
-              ],
-            }),
+            activeTabId: 'book:indopak',
+            tabs: [
+              { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+              ...(synced
+                ? [
+                    {
+                      id: 'book:sahih',
+                      fileType: 'reading' as const,
+                      source: 'sahih',
+                    },
+                  ]
+                : []),
+            ],
           },
         ],
       },
@@ -135,6 +140,18 @@ for (const { mode, synced, title } of scenarios) {
         config: {
           panels: [
             {
+              activeTabId: 'book:sahih',
+              tabs: [
+                {
+                  id: 'book:sahih',
+                  fileType: 'reading',
+                  source: 'sahih',
+                  division: {
+                    divisionType: QuranDivisionType.Juz,
+                    divisionNumber: 1,
+                  },
+                },
+              ],
               direction: 'left',
               active: true,
               fileType: 'reading',

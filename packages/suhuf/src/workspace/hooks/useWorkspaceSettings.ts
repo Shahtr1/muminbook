@@ -10,7 +10,6 @@ import type {
 import {
   followWorkspaceSelection,
   getVisibleWorkspacePanels,
-  legacyReadingFiles,
   positionsForTabsBeingLeft,
   readingFileKey,
 } from '../workspaceTabs';
@@ -39,25 +38,9 @@ export function useWorkspaceSettings(suhuf: Suhuf) {
         ...positionsForTabsBeingLeft(current, patch),
         ...Object.keys(patch.positions ?? {}),
       ];
-      const persistConfig = (next: SuhufConfig) =>
-        positionsToSave.length
-          ? savePositions(positionsToSave, next, waitForSave)
-          : saveConfig(next, waitForSave);
-      const migrated = legacyReadingFiles(current);
-      const additions = Object.entries(migrated);
-      const legacySidebar = current?.layout?.reading?.length;
-      if (!additions.length && !legacySidebar) {
-        return persistConfig(patch);
-      }
-      const readingFiles = { ...patch.readingFiles };
-      for (const [key, fields] of additions) {
-        readingFiles[key] = { ...fields, ...readingFiles[key] };
-      }
-      return persistConfig({
-        ...patch,
-        ...(legacySidebar && { layout: { ...patch.layout, reading: [] } }),
-        readingFiles,
-      });
+      return positionsToSave.length
+        ? savePositions(positionsToSave, patch, waitForSave)
+        : saveConfig(patch, waitForSave);
     },
     [currentConfig, saveConfig, savePositions]
   );
@@ -78,10 +61,7 @@ export function useWorkspaceSettings(suhuf: Suhuf) {
   const layout = config?.layout ?? {};
   const panels = getVisibleWorkspacePanels(config, suhuf.unavailableFileIds);
   const activePanel = panels.find(({ active }) => active);
-  const readingFiles = { ...config?.readingFiles };
-  for (const [key, migrated] of Object.entries(legacyReadingFiles(config))) {
-    readingFiles[key] = { ...migrated, ...readingFiles[key] };
-  }
+  const readingFiles = config?.readingFiles ?? {};
   function updateReadingFile(
     source: string,
     edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings,
@@ -89,10 +69,7 @@ export function useWorkspaceSettings(suhuf: Suhuf) {
   ) {
     const current = currentConfig();
     const key = readingFileKey(source, area);
-    const settings = {
-      ...legacyReadingFiles(current)[key],
-      ...current?.readingFiles?.[key],
-    };
+    const settings = current?.readingFiles?.[key] ?? {};
     updateConfig({ readingFiles: { [key]: edit(settings) } });
   }
   const updateLayout = useCallback(

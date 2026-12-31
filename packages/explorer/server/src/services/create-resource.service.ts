@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { documentSaveSchema } from '../schemas/document.schema.js';
 import {
   checkResourcePath,
-  decodeResourcePath,
+  normalizeResourcePath,
 } from '../schemas/resource.schema.js';
 import {
   resourceContentBytes,
@@ -28,7 +28,7 @@ export const createResource = async (
   checkCapacity?: CheckResourceCapacity
 ) => {
   const { name, type, path } = data;
-  const parentPath = decodeResourcePath(path);
+  const parentPath = normalizeResourcePath(path);
 
   const parentFolder = await ResourceModel.findOne({
     path: { $eq: parentPath },

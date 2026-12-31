@@ -18,13 +18,12 @@ function fileIdFromPosition(key: string) {
       Buffer.from(key, 'hex').toString('utf8')
     );
     if (!Array.isArray(identity)) return;
-    const [kind, next, legacyId] = identity;
+    const [kind, next, connectionFileId] = identity;
     const id =
       kind === 'file'
         ? next
-        : (kind === 'left' || kind === 'right' || kind === 'connections') &&
-            next === 'file'
-          ? legacyId
+        : kind === 'connections' && next === 'file'
+          ? connectionFileId
           : undefined;
     return typeof id === 'string' ? id : undefined;
   } catch {
@@ -35,16 +34,10 @@ function fileIdFromPosition(key: string) {
 function savedFileIds(config: Config) {
   const ids = new Set<string>();
   for (const panel of config.panels ?? []) {
-    if (panel.fileType === FileType.User) {
-      if (panel.fileId) ids.add(panel.fileId);
-      if (panel.source) ids.add(panel.source);
-    }
     for (const tab of panel.tabs ?? []) {
       if (tab.fileType === FileType.User && tab.source) ids.add(tab.source);
     }
   }
-  for (const { id } of config.layout?.fileTabs ?? []) ids.add(id);
-  if (config.layout?.activeFileTab) ids.add(config.layout.activeFileTab);
   for (const key of [
     ...Object.keys(config.positions ?? {}),
     ...Object.keys(config.connectionTargets ?? {}),
@@ -68,24 +61,13 @@ export function removeWorkspaceFiles(
     const activeWasRemoved = panel.tabs?.some(
       (tab) => tab.id === panel.activeTabId && !tabs?.includes(tab)
     );
-    const sourceWasRemoved =
-      panel.fileType === FileType.User &&
-      (removed(panel.source) || removed(panel.fileId));
-    if (!activeWasRemoved && !sourceWasRemoved)
-      return { ...panel, ...(tabs && { tabs }) };
+    if (!activeWasRemoved) return { ...panel, ...(tabs && { tabs }) };
 
     const active =
       panel.activeTabId === null
         ? undefined
         : (tabs?.find((tab) => tab.id === panel.activeTabId) ?? tabs?.[0]);
-    const {
-      source,
-      fileId,
-      division,
-      divisionFilter,
-      scrollPosition,
-      ...rest
-    } = panel;
+    const { source, division, divisionFilter, ...rest } = panel;
     return {
       ...rest,
       fileType: active?.fileType ?? FileType.None,
@@ -95,26 +77,13 @@ export function removeWorkspaceFiles(
       ...(active?.divisionFilter !== undefined && {
         divisionFilter: active.divisionFilter,
       }),
-      ...(active?.scrollPosition !== undefined && {
-        scrollPosition: active.scrollPosition,
-      }),
     };
   });
-  const layout = config.layout;
   const positions = config.positions;
   const connectionTargets = config.connectionTargets;
   return {
     ...config,
     ...(panels && { panels }),
-    ...(layout && {
-      layout: {
-        ...layout,
-        ...(layout.fileTabs && {
-          fileTabs: layout.fileTabs.filter(({ id }) => !removed(id)),
-        }),
-        ...(removed(layout.activeFileTab) && { activeFileTab: null }),
-      },
-    }),
     ...(positions && {
       positions: Object.fromEntries(
         Object.entries(positions).filter(

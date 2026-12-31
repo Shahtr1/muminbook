@@ -1,10 +1,7 @@
 import { Loader } from '@muminbook/web/ui/Loader';
 import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../../hooks/useWorkspacePosition';
-import {
-  legacyPanePositions,
-  panelPositionIdentity,
-} from '../../../workspace/workspacePositionKey';
+import { panelPositionIdentity } from '../../../workspace/workspacePositionKey';
 import { getActivePaneTab } from '../../../workspace/workspaceTabs';
 import { WelcomePanel } from '../../panels/WelcomePanel';
 import { FilePreview } from '../FilePreview';
@@ -24,11 +21,7 @@ export function WorkspacePaneContent({
   onDestinationSelect,
 }: WorkspacePaneContentProps) {
   const identity = panelPositionIdentity(panel);
-  const { position, savePosition } = useWorkspacePosition(
-    identity,
-    panel.scrollPosition,
-    legacyPanePositions(panel.direction, identity)
-  );
+  const { position, savePosition } = useWorkspacePosition(identity);
 
   if (panel.fileType === 'reading' && panel.source) {
     return (

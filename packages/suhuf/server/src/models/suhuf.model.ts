@@ -9,13 +9,6 @@ import type {
 } from '../schemas/suhuf-config.schema.js';
 import type { z } from 'zod';
 
-type ReadingLayout = {
-  direction: Direction;
-  sidebar?: string;
-  sidebarOpen?: boolean;
-  sidebarWidth?: number;
-};
-
 export interface SuhufDocument extends mongoose.Document {
   _id: PrimaryId;
   userId: PrimaryId;
@@ -23,15 +16,12 @@ export interface SuhufDocument extends mongoose.Document {
   fileIds: string[];
   opening?: boolean;
   tabsRevision: number;
-  ownershipVersion: number;
   config: {
     recitationAyah?: number;
     fileTreeFolders?: Record<string, boolean>;
     panels: {
-      fileId?: string;
       source?: string;
       fileType: FileType;
-      scrollPosition?: number;
       active: boolean;
       direction: Direction;
       division?: z.infer<typeof divisionSchema>;
@@ -44,7 +34,6 @@ export interface SuhufDocument extends mongoose.Document {
         fileType: FileType.Reading | FileType.User;
         division?: z.infer<typeof divisionSchema>;
         divisionFilter?: QuranDivisionType;
-        scrollPosition?: number;
       }[];
     }[];
     positions?: Record<
@@ -88,16 +77,11 @@ export interface SuhufDocument extends mongoose.Document {
       isLeftTabOpen: boolean;
       bottomTab?: string;
       isBottomTabOpen: boolean;
-      reading: ReadingLayout[];
-      leftReadingTab?: string;
-      leftReadingTabOpen?: boolean;
       isSplit?: boolean;
       splitRatio: number[];
       mobileSplitRatio?: number[];
       sidebarWidth?: number;
       bottomPanelSize?: number;
-      fileTabs?: { id: string; name: string }[];
-      activeFileTab?: string | null;
     };
   };
   createdAt: Date;
@@ -119,7 +103,6 @@ const suhufSchema = new mongoose.Schema<SuhufDocument>(
     fileIds: { type: [String], default: [] },
     opening: Boolean,
     tabsRevision: { type: Number, default: 0 },
-    ownershipVersion: { type: Number, default: 1, index: true },
     config: {
       type: Object,
       default: {

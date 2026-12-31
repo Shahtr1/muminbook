@@ -48,14 +48,11 @@ export interface SuhufTab {
   name?: string;
   division?: QuranDivisionSelection;
   divisionFilter?: QuranDivisionType;
-  scrollPosition?: number;
 }
 
 export interface SuhufPanel {
-  fileId?: string;
   source?: string;
   fileType: 'reading' | 'user' | 'none';
-  scrollPosition?: number;
   active: boolean;
   direction: Direction;
   division?: QuranDivisionSelection;
@@ -75,14 +72,6 @@ export interface SuhufLayout {
   mobileSplitRatio?: number[];
   sidebarWidth?: number;
   bottomPanelSize?: number;
-  fileTabs?: { id: string; name: string }[];
-  activeFileTab?: string | null;
-  reading?: {
-    direction: Direction;
-    sidebar: string;
-    sidebarOpen?: boolean;
-    sidebarWidth?: number;
-  }[];
 }
 
 export interface ConnectionSource {

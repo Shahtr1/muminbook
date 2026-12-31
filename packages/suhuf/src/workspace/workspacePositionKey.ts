@@ -1,9 +1,4 @@
-import type {
-  ConnectionSource,
-  Direction,
-  SuhufPanel,
-  SuhufPosition,
-} from '../types';
+import type { ConnectionSource, SuhufPanel } from '../types';
 
 export type PositionIdentity = (string | number | undefined)[];
 
@@ -33,25 +28,4 @@ export function connectionPositionIdentity(
   tab: ConnectionSource
 ): PositionIdentity {
   return ['connections', tab.kind, tab.source];
-}
-
-export function legacyPanePositions(
-  direction: Direction,
-  identity: PositionIdentity
-): PositionIdentity[] {
-  return [
-    [direction, ...identity],
-    [direction === 'left' ? 'right' : 'left', ...identity],
-  ];
-}
-
-export function findSavedPosition(
-  positions: Record<string, SuhufPosition> | undefined,
-  identity: PositionIdentity,
-  legacy: PositionIdentity[] = []
-) {
-  for (const candidate of [identity, ...legacy]) {
-    const saved = positions?.[positionKey(candidate)];
-    if (saved) return saved;
-  }
 }

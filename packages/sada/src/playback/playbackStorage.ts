@@ -1,19 +1,9 @@
-import { quranChapterRecordingId } from '@muminbook/web/reading/api/quranRecitations';
 import type { Recitation } from '../library/catalog';
 import { initialPlayback, repeats, type PlaybackState } from './playback';
 
 export const playbackStoragePrefix = 'muminbook-playback-v1:';
 
 export type ResolvePlaybackAudio = (track: Recitation) => Promise<string>;
-
-// These saved recording sets predate the switch to Quran Foundation's IDs.
-const savedRecordingSetIds = new Map([
-  ['abdul-basit-murattal', '2'],
-  ['al-husary-murattal', '6'],
-  ['alafasy-murattal', '7'],
-  ['al-minshawi-murattal', '9'],
-  ['al-muaiqly-murattal', '159'],
-]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -57,23 +47,15 @@ function restoreTrack(value: unknown, resolveAudio?: ResolvePlaybackAudio) {
     typeof recordingSetId !== 'string'
   )
     return;
-  const currentSet =
-    savedRecordingSetIds.get(recordingSetId) ??
-    (recordingSetId.startsWith('qf-')
-      ? recordingSetId.slice(3)
-      : recordingSetId);
-  if (!resolveAudio || !/^[1-9][0-9]{0,14}$/u.test(currentSet)) return;
+  if (!resolveAudio || !/^[1-9][0-9]{0,14}$/u.test(recordingSetId)) return;
   const track = {
-    id:
-      currentSet === recordingSetId
-        ? id
-        : quranChapterRecordingId(currentSet, surah),
+    id,
     surah,
     title,
     arabic,
     reciter,
     duration,
-    recordingSetId: currentSet,
+    recordingSetId,
   };
   return { ...track, loadAudio: () => resolveAudio(track) };
 }

@@ -7,7 +7,7 @@ export {
   resolveHadithCitation,
   syncHadithLibrary,
 } from './services/hadith-library.service.js';
-export { initializeFileOwnership } from './services/initialize-file-ownership.service.js';
+export { ensureWorkspaceFileOwnershipIndex } from './services/file-ownership.service.js';
 export { completeSuhufOpening } from './services/opening-workspace.service.js';
 export { ensureExampleStudy } from './services/example-study.service.js';
 export { detachDeletedFiles } from './services/workspace-files.service.js';

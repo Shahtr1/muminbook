@@ -30,18 +30,23 @@ test('restores independent surah and juz selections in split panes', async ({
         layout: {
           isSplit: true,
           splitRatio: [50, 50],
-          reading: ['left', 'right'].map((direction) => ({
-            direction,
-            sidebar: 'list',
-            sidebarOpen: true,
-          })),
         },
-        panels: ['left', 'right'].map((direction) => ({
-          active: direction === 'left',
-          direction,
-          fileType: 'reading',
-          source: direction === 'left' ? 'sahih' : 'indopak',
-        })),
+        readingFiles: {
+          [readingFileKey('sahih')]: { sidebar: 'list', sidebarOpen: true },
+          [readingFileKey('indopak')]: { sidebar: 'list', sidebarOpen: true },
+        },
+        panels: (['left', 'right'] as const).map((direction) => {
+          const source = direction === 'left' ? 'sahih' : 'indopak';
+          const id = 'book:' + source;
+          return {
+            active: direction === 'left',
+            direction,
+            fileType: 'reading',
+            source,
+            activeTabId: id,
+            tabs: [{ id, fileType: 'reading', source }],
+          };
+        }),
       },
     }
   );

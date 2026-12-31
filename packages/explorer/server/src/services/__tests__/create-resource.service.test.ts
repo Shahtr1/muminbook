@@ -168,7 +168,7 @@ describe('createResource service', () => {
   /* Path handling                                                       */
   /* ------------------------------------------------------------------ */
 
-  it('should decode URI-encoded paths and collapse slashes', async () => {
+  it('collapses repeated folder separators', async () => {
     vi.mocked(ResourceModel.findOne)
       .mockResolvedValueOnce(parentFolder as any)
       .mockResolvedValueOnce(null);
@@ -184,7 +184,7 @@ describe('createResource service', () => {
       {
         name: 'child',
         type: ResourceType.Folder,
-        path: '/parent%2F',
+        path: '/parent//',
       },
       userId
     );

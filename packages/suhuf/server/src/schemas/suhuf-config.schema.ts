@@ -9,15 +9,8 @@ import {
   hadithSortOrders,
 } from '@muminbook/core';
 
-export const readingLayoutSchema = z.object({
-  direction: z.nativeEnum(Direction),
-  sidebar: z.nativeEnum(SuhufSidebar),
-  sidebarOpen: z.boolean().optional(),
-  sidebarWidth: z.number().int().min(80).max(400).optional(),
-});
-
 export const divisionSchema = z.object({
-  divisionType: z.nativeEnum(QuranDivisionType),
+  divisionType: z.enum(QuranDivisionType),
   divisionNumber: z.number().min(1),
 });
 
@@ -55,28 +48,16 @@ export const layoutSchema = z.object({
     mobileSplitRatio: z.array(z.number().min(0).max(100)).length(2).optional(),
     sidebarWidth: z.number().int().min(96).max(480).optional(),
     bottomPanelSize: z.number().min(15).max(65).optional(),
-    fileTabs: z
-      .array(
-        z.object({
-          id: z.string().min(1).max(128),
-          name: z.string().min(1).max(512),
-        })
-      )
-      .max(50)
-      .optional(),
-    activeFileTab: z.string().min(1).max(128).nullable().optional(),
-    reading: z.array(readingLayoutSchema).optional(),
   }),
 });
 
 const panelSchema = z.object({
   source: z.string().min(1).optional(),
-  fileType: z.nativeEnum(FileType),
-  scrollPosition: z.number().min(0).optional(),
+  fileType: z.enum(FileType),
   active: z.boolean(),
-  direction: z.nativeEnum(Direction),
+  direction: z.enum(Direction),
   division: divisionSchema.optional(),
-  divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
+  divisionFilter: z.enum(QuranDivisionType).optional(),
   tabs: z
     .array(
       z
@@ -85,9 +66,8 @@ const panelSchema = z.object({
           fileType: z.enum([FileType.Reading, FileType.User]),
           source: z.string().min(1).max(256).optional(),
           name: z.string().min(1).max(512).optional(),
-          scrollPosition: z.number().min(0).optional(),
           division: divisionSchema.optional(),
-          divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
+          divisionFilter: z.enum(QuranDivisionType).optional(),
         })
         .refine(
           (tab) => tab.fileType !== FileType.Reading || Boolean(tab.source)
@@ -159,10 +139,10 @@ export const suhufConfigSchema = z.object({
           .max(READING_TEXT_SCALE.max)
           .optional(),
         footnotesOpen: z.boolean().optional(),
-        sidebar: z.nativeEnum(SuhufSidebar).optional(),
+        sidebar: z.enum(SuhufSidebar).optional(),
         sidebarOpen: z.boolean().optional(),
         division: divisionSchema.optional(),
-        divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
+        divisionFilter: z.enum(QuranDivisionType).optional(),
         hadith: z
           .object({
             language: z.enum(['en', 'ar']).optional(),

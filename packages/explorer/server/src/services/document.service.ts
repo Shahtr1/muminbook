@@ -248,43 +248,14 @@ export async function findDocumentBacklinks(
     .limit(201)
     .lean();
   const keys = new Set([address, ...relatedAddresses].map(documentCitationKey));
-  const legacyIds = files
-    .filter(({ citationTargets }) =>
-      citationTargets?.some(
-        (target) => keys.has(target.key) && target.excerpt === undefined
-      )
-    )
-    .map(({ _id }) => _id);
-  const legacyContents = legacyIds.length
-    ? await ResourceModel.find(
-        {
-          _id: { $in: legacyIds },
-          userId: { $eq: userId },
-          deleted: false,
-          type: ResourceType.File,
-          fileFormat: 'document',
-        },
-        { documentContent: 1 }
-      ).lean()
-    : [];
-  const legacyById = new Map(
-    legacyContents.map((file) => [String(file._id), file.documentContent])
-  );
-  const legacyIdSet = new Set(legacyIds.map(String));
   return files
     .flatMap(({ _id, name, citationTargets }) => {
-      const content = legacyById.get(String(_id))?.content;
-      if (legacyIdSet.has(String(_id)) && !content) return [];
-      const targets = content
-        ? documentCitations(content).map(({ citation, blockId }) => ({
-            key: documentCitationKey(citation.address),
-            blockId,
-            excerpt: citingExcerpt(content, blockId),
-          }))
-        : (citationTargets ?? []);
       const seen = new Set<string>();
-      return targets
-        .filter(({ key, blockId }) => keys.has(key) && blockId)
+      return (citationTargets ?? [])
+        .filter(
+          ({ key, blockId, excerpt }) =>
+            keys.has(key) && blockId && excerpt !== undefined
+        )
         .filter(({ blockId }) => {
           if (seen.has(blockId)) return false;
           seen.add(blockId);

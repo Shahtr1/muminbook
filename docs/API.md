@@ -218,7 +218,7 @@ Refresh access token using refresh token.
 
 #### POST /auth/refresh/logout
 
-Revoke the current session and clear its cookies. The `/auth/refresh` prefix lets the browser send the refresh cookie even when the access cookie has expired. `POST /auth/logout` also accepts a valid access cookie for older clients.
+Revoke the current session and clear its cookies. The `/auth/refresh` prefix lets the browser send the refresh cookie even when the access cookie has expired.
 
 **Response (200):**
 

@@ -20,7 +20,9 @@ export async function detachReadingSource(source: string): Promise<void> {
   await SuhufModel.bulkWrite([
     {
       updateMany: {
-        filter: { 'config.panels': { $elemMatch: book } },
+        filter: {
+          'config.panels': { $elemMatch: { ...book, tabs: { $exists: true } } },
+        },
         update: {
           $inc: { tabsRevision: 1 },
           $set: { 'config.panels.$[panel].fileType': FileType.None },
@@ -28,11 +30,14 @@ export async function detachReadingSource(source: string): Promise<void> {
             'config.panels.$[panel].source': '',
             'config.panels.$[panel].division': '',
             'config.panels.$[panel].divisionFilter': '',
-            'config.panels.$[panel].scrollPosition': '',
           },
         },
         arrayFilters: [
-          { 'panel.source': book.source, 'panel.fileType': FileType.Reading },
+          {
+            'panel.source': book.source,
+            'panel.fileType': FileType.Reading,
+            'panel.tabs': { $exists: true },
+          },
         ],
       },
     },

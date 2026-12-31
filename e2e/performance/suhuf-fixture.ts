@@ -47,7 +47,14 @@ export async function mockSuhuf(
     title,
     config: {
       panels: [
-        { active: true, direction: 'left', fileType: 'reading', source },
+        {
+          active: true,
+          direction: 'left',
+          fileType: 'reading',
+          source,
+          activeTabId: 'book:' + source,
+          tabs: [{ id: 'book:' + source, fileType: 'reading', source }],
+        },
       ],
       positions: {
         [positionKey(['reading', source, 'surah', 1])]: {

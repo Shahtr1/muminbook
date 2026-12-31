@@ -63,7 +63,6 @@ export function createAuthRoutes(
   authRoutes.post('/refresh', refreshHandler);
   // The browser sends the path-scoped refresh cookie on this route.
   authRoutes.post('/refresh/logout', logoutHandler);
-  authRoutes.post('/logout', logoutHandler);
   authRoutes.post('/email/verify', credentialLimit, verifyEmailHandler);
   authRoutes.post('/email/reverify', credentialLimit, reverifyEmailHandler);
   authRoutes.post(

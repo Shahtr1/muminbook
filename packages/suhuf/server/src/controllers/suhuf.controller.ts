@@ -29,8 +29,6 @@ import {
   type GetOwnedFileStates,
 } from '../services/workspace-files.service.js';
 
-const legacyToolbarSetting = 'config.layout.showReadingToolbars';
-
 export const createSuhufHandler = (createWindow: CreateSuhufWindow) =>
   catchErrors(async (req, res) => {
     const userId = await getUserId(req);
@@ -59,10 +57,7 @@ export const createGetSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
 
     const suhufId = new mongoose.Types.ObjectId(id);
 
-    const suhuf = await SuhufModel.findOne(
-      { _id: { $eq: suhufId }, userId },
-      { [legacyToolbarSetting]: 0 }
-    );
+    const suhuf = await SuhufModel.findOne({ _id: { $eq: suhufId }, userId });
 
     appAssert(suhuf, NOT_FOUND, 'Suhuf not found');
 
@@ -138,16 +133,8 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
     }
 
     const tabGuard =
-      (panels || layout?.fileTabs || layout?.connectionTabs) &&
-      (await guardWorkspaceTabUpdate(id, userId, { panels, layout }));
-    if (layout?.fileTabs && !panels && tabGuard) {
-      const previous = tabGuard['config.panels'];
-      const storedPanels = '$eq' in previous ? previous.$eq : undefined;
-      update.fileIds = workspaceFileIds({
-        panels: storedPanels,
-        layout,
-      } as Partial<import('../models/suhuf.model.js').SuhufDocument['config']>);
-    }
+      (panels || layout?.connectionTabs) &&
+      (await guardWorkspaceTabUpdate(id, userId, { panels }));
     if (
       getFileStates &&
       Array.isArray(update.fileIds) &&
@@ -193,22 +180,13 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
         _id: { $eq: id },
         userId,
         ...tabGuard,
-        ...(tabGuard &&
-          (tabsRevision === 0
-            ? {
-                $or: [
-                  { tabsRevision: { $eq: 0 } },
-                  { tabsRevision: { $exists: false } },
-                ],
-              }
-            : { tabsRevision: { $eq: tabsRevision } })),
+        ...(tabGuard && { tabsRevision: { $eq: tabsRevision } }),
       },
       {
         $set: update,
-        $unset: { [legacyToolbarSetting]: '' },
         ...(tabGuard && { $inc: { tabsRevision: 1 } }),
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).catch((error: unknown) => {
       if (
         error instanceof mongoose.mongo.MongoServerError &&

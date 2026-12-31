@@ -3,7 +3,6 @@ import {
   bookAnnotationText,
   hadithEditionLanguage,
   isHadithCollection,
-  matchBookAnnotationText,
 } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
@@ -130,18 +129,12 @@ export function BookAnnotationsList({
         const end = annotation.offset + annotation.selectedText.length;
         const matches =
           sourceText?.slice(annotation.offset, end) === annotation.selectedText;
-        const matchesLegacy =
-          sourceText !== undefined &&
-          quotation?.slice(annotation.offset, end) ===
-            annotation.selectedText &&
-          matchBookAnnotationText(sourceText, annotation.selectedText)
-            .status === 'matched';
         if (
           !('edition' in address) ||
           address.edition !== annotation.edition ||
           (annotation.type === 'bookmark'
             ? address.passage !== annotation.passage
-            : !matches && !matchesLegacy)
+            : !matches)
         ) {
           setError(
             annotation.type === 'bookmark'
@@ -151,20 +144,8 @@ export function BookAnnotationsList({
           return;
         }
         if (hadith && annotation.type !== 'bookmark') {
-          const start = matches
-            ? annotation.offset
-            : matchBookAnnotationText(
-                sourceText ?? '',
-                annotation.selectedText
-              );
-          const offset =
-            typeof start === 'number'
-              ? start
-              : start.status === 'matched'
-                ? start.offset
-                : 0;
           anchorOffset = sourceText
-            ?.slice(0, offset)
+            ?.slice(0, annotation.offset)
             .replace(/[ \t\r\n\f]+/gu, ' ')
             .trimStart().length;
         }

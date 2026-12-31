@@ -2,7 +2,7 @@
 import './config/loadEnv.js';
 
 import connectToDatabase from './config/db.js';
-import { initializeFileOwnership } from '@muminbook/suhuf-server';
+import { ensureWorkspaceFileOwnershipIndex } from '@muminbook/suhuf-server';
 import { NODE_ENV, PORT } from './constants/env.js';
 import app from './app.js';
 import { log } from './utils/log.js';
@@ -17,7 +17,7 @@ import { purgeAccountData } from './bootstrap/accountData.js';
 
 const initServer = async () => {
   await connectToDatabase();
-  await initializeFileOwnership();
+  await ensureWorkspaceFileOwnershipIndex();
 
   startAccountDeletionCleanup(purgeAccountData);
 

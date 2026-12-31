@@ -80,7 +80,7 @@ For backend routing, define feature endpoints in the owning workspace's route fi
 
 Use the same feature layout in the host backend and each app's server workspace. Group Express routers in `routes/`, request handlers in `controllers/`, business logic in `services/`, database models in `models/`, and request validation in `schemas/`. Use `.route.ts`, `.controller.ts`, `.service.ts`, `.model.ts`, and `.schema.ts` for those files. Create folders as the feature needs them. Keep seed code in `seed/` and tests under `__tests__/` alongside their feature or module.
 
-Group related endpoints under the feature's router and keep authentication at the host mount. Match resource names across the UI and API. Library is the Explorer section and Books is the catalog, so the book catalog, book pages, and Quran division endpoints belong under `/books`. Keep existing API paths as compatibility aliases when released clients still use them.
+Group related endpoints under the feature's router and keep authentication at the host mount. Match resource names across the UI and API. Library is the Explorer section and Books is the catalog, so the book catalog, book pages, and Quran division endpoints belong under `/books`.
 
 # Security checks
 
@@ -108,9 +108,11 @@ This policy governs the validation instructions below: maintain their required t
 
 Follow the repository's Prettier and ESLint configuration. Run `npm run format` from the repository root to format changes before handing them off. This writes the formatting changes, including Playwright specs and Markdown. Let CI run `npm run format:check` and `npm run lint`; do not repeat those checks locally.
 
-# Deprecated APIs
+# Deprecated APIs and retired formats
 
 Never introduce or carry forward deprecated APIs in code you add, change, or move. Check the installed version's type declarations and migration guidance when choosing a replacement. Preserve the behavior callers rely on when migrating an existing use.
+
+Use one current format for each API, persisted record, and client configuration across the frontend, backend, and native apps. Remove retired routes, fields, readers, writers, aliases, and fallbacks along with their call sites and tests. Confirm how to handle existing data before removing its only reader.
 
 # Frontend component naming
 

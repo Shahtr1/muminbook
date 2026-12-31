@@ -94,55 +94,27 @@ it('flushes current progress on reload without overwriting another tab’s sessi
   }
 });
 
-it('restores older recording IDs without losing the current surah or progress', async () => {
-  const source = 'https://audio.example.test/quran.mp3';
-  const resolveAudio = vi.fn(async () => source);
+it('drops retired recording set IDs while restoring the current recording', () => {
+  const resolveAudio = async () => 'https://audio.example.test/quran.mp3';
   const queue = [
     {
       ...sampleQueue[0],
-      surah: 1,
-      id: 'sample-1-1',
       recordingSetId: 'alafasy-murattal',
+      loadAudio: resolveAudio,
     },
-    {
-      ...sampleQueue[1],
-      surah: 2,
-      id: 'sample-2-1',
-      recordingSetId: 'alafasy-murattal',
-    },
-    {
-      ...sampleQueue[2],
-      surah: 3,
-      id: 'suhuf-qf-173-3',
-      recordingSetId: 'qf-173',
-    },
-  ].map((track) => ({ ...track, loadAudio: async () => source }));
+    { ...sampleQueue[1], recordingSetId: '7', loadAudio: resolveAudio },
+  ];
   savePlaybackSession('reader', 'sada', {
     ...initialPlayback,
     queue,
-    originalQueue: [...queue].reverse(),
     index: 1,
-    position: 422,
-    mediaDuration: 7264,
-    queueReciter: queue[1].reciter,
+    position: 8,
   });
 
   const restored = loadPlaybackSessions('reader', resolveAudio).get('sada');
-  expect(restored).toMatchObject({
-    index: 1,
-    position: 422,
-    queueReciter: '7',
-  });
-  expect(restored?.queue.map(({ id }) => id)).toEqual(['7:1', '7:2', '173:3']);
-  expect(restored?.originalQueue?.map(({ id }) => id)).toEqual([
-    '173:3',
-    '7:2',
-    '7:1',
-  ]);
-  await expect(restored?.queue[1]?.loadAudio?.()).resolves.toBe(source);
-  expect(resolveAudio).toHaveBeenCalledWith(
-    expect.objectContaining({ id: '7:2', recordingSetId: '7' })
-  );
+  expect(restored?.queue.map(({ id }) => id)).toEqual([queue[1].id]);
+  expect(restored?.index).toBe(0);
+  expect(restored?.position).toBe(8);
 });
 
 it('removes the closed playback session and ignores remaining media events', () => {

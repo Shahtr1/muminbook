@@ -143,7 +143,6 @@ it('activates an existing book workspace without creating a window or resetting 
     id: 'book:sahih',
     source: 'sahih',
     fileType: 'reading',
-    scrollPosition: 200,
   };
   const config = {
     panels: [

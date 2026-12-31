@@ -1017,6 +1017,8 @@ test('window opens while its first reading is pending and restores its tab contr
     config: {
       panels: [
         {
+          activeTabId: 'book:sahih',
+          tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
           active: true,
           direction: 'left',
           fileType: 'reading',
@@ -5227,10 +5229,6 @@ for (const mode of ['light', 'dark'] as const) {
           isSplit: true,
           splitRatio: [62, 38],
           mobileSplitRatio: [0, 0],
-          fileTabs: [
-            { id: 'notes', name: 'Notes' },
-            { id: 'outline', name: 'Outline' },
-          ],
         },
         panels: [
           {
@@ -5238,8 +5236,36 @@ for (const mode of ['light', 'dark'] as const) {
             active: true,
             source: 'sahih',
             fileType: 'reading',
+            activeTabId: 'book:sahih',
+            tabs: [
+              { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
+              {
+                id: 'file:notes',
+                fileType: 'user',
+                source: 'notes',
+                name: 'Notes',
+              },
+              {
+                id: 'file:outline',
+                fileType: 'user',
+                source: 'outline',
+                name: 'Outline',
+              },
+            ],
           },
           {
+            activeTabId: 'book:indopak',
+            tabs: [
+              {
+                id: 'book:indopak',
+                fileType: 'reading',
+                source: 'indopak',
+                division: {
+                  divisionType: QuranDivisionType.Surah,
+                  divisionNumber: 2,
+                },
+              },
+            ],
             direction: 'right',
             active: false,
             source: 'indopak',
@@ -5644,10 +5670,6 @@ for (const mode of ['light', 'dark'] as const) {
       ).toEqual(readerBeforeDrawer);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(bookSidebar).toBeVisible({ timeout: 15_000 });
-      expect(
-        config.layout?.reading?.find(({ direction }) => direction === 'right')
-          ?.sidebarWidth
-      ).toBeUndefined();
     });
 
     test('Suhuf keeps visible tabs left aligned and reveals documents from each pane menu', async ({
@@ -6006,6 +6028,14 @@ for (const mode of ['light', 'dark'] as const) {
           config: {
             panels: [
               {
+                activeTabId: 'book:sahih',
+                tabs: [
+                  {
+                    id: 'book:sahih',
+                    fileType: 'reading',
+                    source: 'sahih',
+                  },
+                ],
                 active: true,
                 direction: 'left',
                 fileType: 'reading',
@@ -6104,6 +6134,8 @@ for (const mode of ['light', 'dark'] as const) {
         },
         panels: [
           {
+            activeTabId: 'book:sahih',
+            tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
             active: true,
             direction: 'left',
             fileType: 'reading',
@@ -6424,7 +6456,15 @@ for (const mode of ['light', 'dark'] as const) {
           _id: 'editor-test',
           title: 'Editor test',
           config: {
-            panels: [{ active: true, direction: 'left', fileType: 'user' }],
+            panels: [
+              {
+                activeTabId: 'editor',
+                tabs: [{ id: 'editor', fileType: 'user' }],
+                active: true,
+                direction: 'left',
+                fileType: 'user',
+              },
+            ],
           },
         },
         '/books': [],
@@ -6542,6 +6582,14 @@ for (const mode of ['light', 'dark'] as const) {
         layout: legacyLayout,
         panels: [
           {
+            activeTabId: 'book:indopak',
+            tabs: [
+              {
+                id: 'book:indopak',
+                fileType: 'reading',
+                source: 'indopak',
+              },
+            ],
             active: true,
             direction: 'left',
             fileType: 'reading',
@@ -7018,12 +7066,28 @@ for (const mode of ['light', 'dark'] as const) {
             layout: { isSplit: true, splitRatio: [50, 50] },
             panels: [
               {
+                activeTabId: 'book:indopak',
+                tabs: [
+                  {
+                    id: 'book:indopak',
+                    fileType: 'reading',
+                    source: 'indopak',
+                  },
+                ],
                 active: true,
                 direction: 'left',
                 fileType: 'reading',
                 source: 'indopak',
               },
               {
+                activeTabId: 'book:sahih',
+                tabs: [
+                  {
+                    id: 'book:sahih',
+                    fileType: 'reading',
+                    source: 'sahih',
+                  },
+                ],
                 active: false,
                 direction: 'right',
                 fileType: 'reading',
@@ -8903,6 +8967,14 @@ for (const mode of ['light', 'dark'] as const) {
           config: {
             panels: [
               {
+                activeTabId: 'book:ibn-kathir',
+                tabs: [
+                  {
+                    id: 'book:ibn-kathir',
+                    fileType: 'reading',
+                    source: 'ibn-kathir',
+                  },
+                ],
                 active: true,
                 direction: 'left',
                 fileType: 'reading',

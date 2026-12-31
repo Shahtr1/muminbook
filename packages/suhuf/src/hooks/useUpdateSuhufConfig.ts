@@ -107,9 +107,7 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
         return;
       return updateSuhufConfig(suhufId, {
         ...patch,
-        ...((patch.panels ||
-          patch.layout?.fileTabs ||
-          patch.layout?.connectionTabs) && {
+        ...((patch.panels || patch.layout?.connectionTabs) && {
           tabsRevision: workspace.tabsRevision,
         }),
       });
@@ -130,13 +128,7 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
         workspace.tabsRevision =
           response?.tabsRevision ??
           workspace.tabsRevision +
-            Number(
-              Boolean(
-                patch.panels ||
-                patch.layout?.fileTabs ||
-                patch.layout?.connectionTabs
-              )
-            );
+            Number(Boolean(patch.panels || patch.layout?.connectionTabs));
       workspace.pending = workspace.pending.filter((entry) => entry !== save);
 
       // Reapply the pending edits to the last saved config. Rolling back a
@@ -154,7 +146,6 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
             ...(!error &&
               (response?.tabsRevision !== undefined ||
                 patch.panels ||
-                patch.layout?.fileTabs ||
                 patch.layout?.connectionTabs) && {
                 tabsRevision: workspace.tabsRevision,
               }),

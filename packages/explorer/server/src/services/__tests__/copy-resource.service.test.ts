@@ -197,7 +197,7 @@ describe('Copy Resource Service', () => {
       });
     });
 
-    it('should decode URL-encoded destination path', async () => {
+    it('accepts a folder name containing spaces', async () => {
       const file = createMockResource();
       const destination = createMockFolder('my-files/folder with spaces');
 
@@ -214,7 +214,7 @@ describe('Copy Resource Service', () => {
 
       await copyResource(
         mockResourceId,
-        'my-files%2Ffolder%20with%20spaces',
+        'my-files/folder with spaces',
         mockUserId
       );
 

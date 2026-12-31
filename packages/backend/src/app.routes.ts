@@ -91,7 +91,6 @@ export function registerRoutes(app: Express, routes: AppRouteContributions) {
     routes.suhuf
   );
 
-  // Released clients continue to use the former catalog and division paths.
   app.use('/books/offline', offlineBookRoutes(authenticate()));
   app.use('/books/hadith', authenticate(), routes.hadith);
   app.use('/books', authenticate(), booksRoutes);

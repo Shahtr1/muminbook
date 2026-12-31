@@ -2,7 +2,6 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import type { Direction } from '../../types';
-import { legacyPanePositions } from '../../workspace/workspacePositionKey';
 import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 
 const DocumentFile = lazy(() =>
@@ -22,11 +21,7 @@ export function FilePreview({
 }) {
   const identity = ['file', id];
   const { clearConnectionSelection } = useSuhufWorkspaceContext();
-  const { position, savePosition } = useWorkspacePosition(
-    identity,
-    undefined,
-    legacyPanePositions(direction, identity)
-  );
+  const { position, savePosition } = useWorkspacePosition(identity);
   return (
     <Suspense fallback={<Loader />}>
       <DocumentFile

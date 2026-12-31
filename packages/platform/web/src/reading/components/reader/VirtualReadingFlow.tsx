@@ -729,7 +729,6 @@ export function VirtualReadingFlow({
       publishPassage(layout, getScrollAnchor(layout, viewport.scrollTop));
       return;
     }
-    const legacy = anchor.id === 'legacy-offset';
     const matchingAnchor =
       restoring &&
       anchor.uuid !== undefined &&
@@ -747,34 +746,32 @@ export function VirtualReadingFlow({
           word: matchingAnchor.kind === 'text' ? 0 : undefined,
         }
       : anchor;
-    const index = legacy
-      ? -1
-      : findAnchorLine(layout, resolvedAnchor, lineAt(layout.offsets, top));
+    const index = findAnchorLine(
+      layout,
+      resolvedAnchor,
+      lineAt(layout.offsets, top)
+    );
     const start = layout.offsets[index] ?? 0;
     const rowHeight = (layout.offsets[index + 1] ?? start) - start;
-    const nextTop = legacy
-      ? anchor.offset
-      : start + Math.min(anchor.offset, Math.max(0, rowHeight - 1));
+    const nextTop = start + Math.min(anchor.offset, Math.max(0, rowHeight - 1));
     const maxTop =
       layout.offsets[layout.lines.length] + (hasMore ? 0 : endPadding) - height;
-    if ((index < 0 && !legacy) || (restoring && nextTop > maxTop)) {
+    if (index < 0 || (restoring && nextTop > maxTop)) {
       if (restoring && index < 0 && hasMore) {
         onNearEnd?.();
         return;
       }
-      if (!legacy && index < 0) {
+      if (index < 0) {
         pendingRestore.current = undefined;
         publishPassage(layout, getScrollAnchor(layout, viewport.scrollTop));
         return;
       }
     }
     pendingRestore.current = undefined;
-    scrollAnchor.current = legacy
-      ? getScrollAnchor(layout, nextTop)
-      : resolvedAnchor;
+    scrollAnchor.current = resolvedAnchor;
     // When a taller pane reaches the end of the text, leave room below the
     // final line so increasing the viewport cannot push the passage upward.
-    if (tailRef.current && !legacy && nextTop > 0) {
+    if (tailRef.current && nextTop > 0) {
       tailRef.current.style.height = `${Math.max(0, Math.ceil(nextTop - maxTop))}px`;
     }
     if (nextTop !== viewport.scrollTop) viewport.scrollTop = nextTop;

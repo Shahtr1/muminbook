@@ -12,12 +12,6 @@ import type {
   MaximizedWorkspaceArea,
 } from '../../types';
 import {
-  findSavedPosition,
-  legacyPanePositions,
-  positionKey,
-  sourcePositionIdentity,
-} from '../workspacePositionKey';
-import {
   closePaneTab,
   fileTabId,
   focusPane,
@@ -47,8 +41,6 @@ export function useWorkspacePanes(
     activePanel,
     config,
     saveConfig,
-    recordPosition,
-    getLocalPosition,
   }: ReturnType<typeof useWorkspaceSettings>,
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void
 ): Pick<
@@ -230,15 +222,6 @@ export function useWorkspacePanes(
           });
           return;
         }
-        const identity = sourcePositionIdentity(source);
-        const key = positionKey(identity);
-        const position = findSavedPosition(
-          config?.positions,
-          identity,
-          legacyPanePositions(direction, identity)
-        );
-        if (position && !getLocalPosition(key) && !config?.positions?.[key])
-          recordPosition(key, position);
         updateConfig(move.patch);
       });
     },

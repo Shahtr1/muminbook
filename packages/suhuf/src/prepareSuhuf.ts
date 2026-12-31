@@ -15,8 +15,7 @@ import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import { suhufOptions } from './hooks/useSuhuf';
 import { getWorkspacePanels } from './workspace/workspaceTabs';
 import {
-  findSavedPosition,
-  legacyPanePositions,
+  positionKey,
   panelPositionIdentity,
 } from './workspace/workspacePositionKey';
 
@@ -57,11 +56,7 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
         const identity = panelPositionIdentity(panel);
         const options = readingPagesOptions({
           ...params,
-          resumeUuid: findSavedPosition(
-            config?.positions,
-            identity,
-            legacyPanePositions(panel.direction, identity)
-          )?.uuid,
+          resumeUuid: config?.positions?.[positionKey(identity)]?.uuid,
         });
         // Keep the shared first-page request alive through the reader's initial mount.
         const observer = new InfiniteQueryObserver(queryClient, options);

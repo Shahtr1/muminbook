@@ -32,7 +32,7 @@ export const findOrCreateLostAndFound = async (userId: PrimaryId) => {
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: 'after',
       setDefaultsOnInsert: true,
     }
   );

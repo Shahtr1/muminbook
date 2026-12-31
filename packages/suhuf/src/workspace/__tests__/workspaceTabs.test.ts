@@ -10,7 +10,6 @@ import {
   followWorkspaceSelection,
   getVisibleWorkspacePanels,
   getWorkspacePanels,
-  legacyReadingFiles,
   maxPaneTabs,
   moveWorkspaceTab,
   openWorkspaceTab,
@@ -130,35 +129,19 @@ it('hides trashed tabs in both panes without changing their saved selection', ()
   ).toEqual([left[1].id, right[1].id]);
 });
 
-it('hides a legacy file tab and makes it available again after restore', () => {
-  const config: SuhufConfig = {
-    layout: {
-      fileTabs: [{ id: 'trashed', name: 'Draft.txt' }],
-      activeFileTab: 'trashed',
-    },
-    panels: [{ direction: 'left', active: true, fileType: 'none' }],
-  };
-  expect(getVisibleWorkspacePanels(config, ['trashed'])[0]).toMatchObject({
-    tabs: [],
-    fileType: 'none',
-  });
-  expect(getVisibleWorkspacePanels(config)[0]).toMatchObject({
-    source: 'trashed',
-    fileType: 'user',
-  });
-  const oldPanel: SuhufConfig = {
-    panels: [
-      { direction: 'left', active: true, fileType: 'user', fileId: 'trashed' },
-    ],
-  };
-  expect(getVisibleWorkspacePanels(oldPanel, ['trashed'])[0]).toMatchObject({
-    tabs: [],
-    fileType: 'none',
-  });
-  expect(getVisibleWorkspacePanels(oldPanel)[0]).toMatchObject({
-    source: 'trashed',
-    fileType: 'user',
-  });
+it('does not recreate a tab from retired pane fields', () => {
+  expect(
+    getWorkspacePanels({
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'reading',
+          source: 'sahih',
+        },
+      ],
+    })[0]
+  ).toMatchObject({ tabs: [], activeTabId: null, fileType: 'none' });
 });
 
 it('saves the active book or file position when switching tabs', () => {
@@ -309,11 +292,8 @@ it('switches an open sidebar to the selected pane document and respects a closed
   ).toEqual({ leftTab: 'files' });
 });
 
-it('gives the legacy sidebar to the active file and restores saved navigation after moving it', () => {
+it('keeps saved navigation when moving a reading tab', () => {
   const config: SuhufConfig = {
-    layout: {
-      reading: [{ direction: 'left', sidebar: 'list', sidebarOpen: true }],
-    },
     panels: [
       {
         fileType: 'reading',
@@ -325,9 +305,6 @@ it('gives the legacy sidebar to the active file and restores saved navigation af
     ],
   };
   const key = readingFileKey('indopak');
-  expect(legacyReadingFiles(config)).toEqual({
-    [key]: { sidebar: 'list', sidebarOpen: true },
-  });
   const division = { divisionType: QuranDivisionType.Juz, divisionNumber: 2 };
   const saved = {
     ...config,
@@ -460,18 +437,15 @@ describe('pane tab selection and persistence', () => {
     });
   });
 
-  it('migrates legacy global file tabs and mirrors the active book or file for older clients', () => {
+  it('selects the next saved tab when closing the active document', () => {
     const panels = getWorkspacePanels({
-      layout: {
-        fileTabs: [{ id: 'notes', name: 'Notes.txt' }],
-        activeFileTab: 'notes',
-      },
       panels: [
         {
           direction: 'left',
           active: true,
-          fileType: 'reading',
-          source: 'sahih',
+          fileType: 'user',
+          tabs: [book('sahih'), { ...file('notes'), name: 'Notes.txt' }],
+          activeTabId: 'file:notes',
         },
       ],
     });

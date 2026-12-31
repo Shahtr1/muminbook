@@ -18,9 +18,8 @@ vi.mock('@muminbook/server/requestOwner');
 
 describe('workspace configuration', () => {
   const emptyTabGuard = {
-    $or: [{ tabsRevision: { $eq: 0 } }, { tabsRevision: { $exists: false } }],
+    tabsRevision: { $eq: 0 },
     'config.panels': { $exists: false },
-    'config.layout.fileTabs': { $exists: false },
   };
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
@@ -103,10 +102,10 @@ describe('workspace configuration', () => {
       mockNext
     );
 
-    expect(SuhufModel.findOne).toHaveBeenCalledWith(
-      { _id: { $eq: mockSuhufId }, userId: mockUserId },
-      { 'config.layout.showReadingToolbars': 0 }
-    );
+    expect(SuhufModel.findOne).toHaveBeenCalledWith({
+      _id: { $eq: mockSuhufId },
+      userId: mockUserId,
+    });
     expect(mockResponse.json).toHaveBeenCalledWith(workspace);
   });
 
@@ -150,9 +149,8 @@ describe('workspace configuration', () => {
           'config.layout.followRecitation': false,
           'config.layout.splitRatio': [60, 40],
         },
-        $unset: { 'config.layout.showReadingToolbars': '' },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     expect(mockResponse.status).toHaveBeenCalledWith(OK);
@@ -182,9 +180,8 @@ describe('workspace configuration', () => {
       { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: { 'config.readingFiles.ab12.footnotesOpen': false },
-        $unset: { 'config.layout.showReadingToolbars': '' },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     expect(mockResponse.status).toHaveBeenCalledWith(OK);
     expect(mockResponse.json).toHaveBeenCalledWith(updatedSuhuf);
@@ -233,10 +230,9 @@ describe('workspace configuration', () => {
           'config.panels': mockRequest.body.panels,
           fileIds: [],
         },
-        $unset: { 'config.layout.showReadingToolbars': '' },
         $inc: { tabsRevision: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     expect(mockResponse.status).toHaveBeenCalledWith(OK);
@@ -286,44 +282,13 @@ describe('workspace configuration', () => {
           'config.panels': mockRequest.body.panels,
           fileIds: [],
         },
-        $unset: { 'config.layout.showReadingToolbars': '' },
         $inc: { tabsRevision: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     expect(mockResponse.status).toHaveBeenCalledWith(OK);
   });
-
-  it.each([
-    {},
-    { layout: { showReadingToolbars: false } },
-    { layout: { showReadingToolbars: 'false' } },
-  ])(
-    'cleans up the old setting without storing a new value (%j)',
-    async (body) => {
-      mockRequest.params = { id: mockSuhufId.toString() };
-      mockRequest.body = body;
-
-      vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
-        _id: mockSuhufId,
-      } as any);
-
-      await configSuhufHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        mockNext
-      );
-
-      expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
-        { $set: {}, $unset: { 'config.layout.showReadingToolbars': '' } },
-        { new: true }
-      );
-
-      expect(mockResponse.status).toHaveBeenCalledWith(OK);
-    }
-  );
 
   it('should call next if suhuf not found', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
@@ -357,9 +322,8 @@ describe('workspace configuration', () => {
       { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: { 'config.recitationAyah': 255 },
-        $unset: { 'config.layout.showReadingToolbars': '' },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
   });
 
@@ -368,12 +332,9 @@ describe('workspace configuration', () => {
     mockRequest.body = {
       layout: {
         sidebarWidth: 240,
-        showReadingToolbars: false,
         bottomPanelSize: 35,
         bottomTab: 'code',
         mobileSplitRatio: [38, 62],
-        fileTabs: [{ id: 'note', name: 'Notes.txt' }],
-        activeFileTab: null,
       },
       positions: { '6162': { id: 'verse-44', word: 2, offset: 4 } },
       connectionTargets: { '6162': { kind: 'book', uuid: 44 } },
@@ -390,7 +351,6 @@ describe('workspace configuration', () => {
       {
         _id: { $eq: mockSuhufId.toString() },
         userId: mockUserId,
-        ...emptyTabGuard,
       },
       {
         $set: {
@@ -398,20 +358,15 @@ describe('workspace configuration', () => {
           'config.layout.bottomPanelSize': 35,
           'config.layout.bottomTab': 'code',
           'config.layout.mobileSplitRatio': [38, 62],
-          'config.layout.fileTabs': [{ id: 'note', name: 'Notes.txt' }],
-          fileIds: ['note'],
-          'config.layout.activeFileTab': null,
           'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
           'config.connectionTargets.6162': { kind: 'book', uuid: 44 },
         },
-        $unset: { 'config.layout.showReadingToolbars': '' },
-        $inc: { tabsRevision: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
   });
 
-  it('saves ordered pane tabs, their selection and a book sidebar width in the same write', async () => {
+  it('saves ordered pane tabs, their selection and a book sidebar setting in the same write', async () => {
     const tabs = [
       { id: 'book:indopak', source: 'indopak', fileType: FileType.Reading },
       {
@@ -431,16 +386,14 @@ describe('workspace configuration', () => {
         tabs,
       },
     ];
-    const reading = [
-      {
-        direction: Direction.Right,
-        sidebar: 'list',
-        sidebarOpen: true,
-        sidebarWidth: 220,
-      },
-    ];
+    const key = '6162';
+    const sidebar = { sidebar: 'list', sidebarOpen: true };
     mockRequest.params = { id: mockSuhufId.toString() };
-    mockRequest.body = { panels, layout: { isSplit: true, reading } };
+    mockRequest.body = {
+      panels,
+      layout: { isSplit: true },
+      readingFiles: { [key]: sidebar },
+    };
     vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
       _id: mockSuhufId,
     } as any);
@@ -460,12 +413,12 @@ describe('workspace configuration', () => {
           'config.panels': panels,
           fileIds: ['notes'],
           'config.layout.isSplit': true,
-          'config.layout.reading': reading,
+          [`config.readingFiles.${key}.sidebar`]: 'list',
+          [`config.readingFiles.${key}.sidebarOpen`]: true,
         },
-        $unset: { 'config.layout.showReadingToolbars': '' },
         $inc: { tabsRevision: 1 },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
   });
 
@@ -511,7 +464,6 @@ describe('workspace configuration', () => {
     { layout: { sidebarWidth: 481 } },
     { layout: { bottomPanelSize: 14 } },
     { layout: { mobileSplitRatio: [50] } },
-    { layout: { fileTabs: [{ id: '', name: 'Invalid' }] } },
     { fileTreeFolders: { 'aa.$set': true } },
     { fileTreeFolders: { '0123456789abcdef01234567': 'false' } },
     { positions: { 'aa.$set': { id: 'verse', offset: 0 } } },
@@ -589,7 +541,7 @@ describe('workspace configuration', () => {
         $set: { 'config.layout.connectionTabs': [] },
         $inc: { tabsRevision: 1 },
       }),
-      { new: true }
+      { returnDocument: 'after' }
     );
     expect(mockResponse.status).toHaveBeenCalledWith(OK);
   });
@@ -646,7 +598,7 @@ describe('workspace configuration', () => {
                 mockRequest.body.layout.connectionTabs,
             },
           }),
-          { new: true }
+          { returnDocument: 'after' }
         );
       } else {
         expect(mockNext).toHaveBeenCalledWith(

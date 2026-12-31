@@ -14,7 +14,7 @@ import {
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
 import {
   checkResourcePath,
-  decodeResourcePath,
+  normalizeResourcePath,
 } from '../schemas/resource.schema.js';
 
 export const moveResource = async (
@@ -22,7 +22,7 @@ export const moveResource = async (
   destinationPath: string,
   userId: PrimaryId
 ) => {
-  destinationPath = decodeResourcePath(destinationPath);
+  destinationPath = normalizeResourcePath(destinationPath);
   const resource = await ResourceModel.findOne({ _id: resourceId, userId });
   appAssert(resource, NOT_FOUND, 'Resource not found');
 

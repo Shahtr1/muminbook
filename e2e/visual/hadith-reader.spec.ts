@@ -632,6 +632,14 @@ for (const theme of ['light', 'dark']) {
         config: {
           panels: [
             {
+              activeTabId: 'book:indopak',
+              tabs: [
+                {
+                  id: 'book:indopak',
+                  fileType: 'reading',
+                  source: 'indopak',
+                },
+              ],
               direction: 'left',
               active: true,
               fileType: 'reading',

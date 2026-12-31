@@ -715,82 +715,7 @@ describe('native document saves', () => {
     ]);
   });
 
-  it('reads all matches from an older single-block index without changing the Document', async () => {
-    const secondBlock = '00000000-0000-4000-8000-000000000002';
-    const legacyContent = {
-      ...draft,
-      content: {
-        type: 'doc',
-        content: [
-          {
-            ...paragraph,
-            content: [
-              {
-                type: 'text',
-                text: 'First',
-                marks: [
-                  {
-                    type: documentSourceLink,
-                    attrs: { address, label: 'Source' },
-                  },
-                ],
-              },
-            ],
-          },
-          {
-            type: 'paragraph',
-            attrs: { id: secondBlock },
-            content: [
-              {
-                type: 'text',
-                text: 'Second',
-                marks: [
-                  {
-                    type: documentSourceLink,
-                    attrs: { address, label: 'Source' },
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    };
-    const find = vi.spyOn(ResourceModel, 'find');
-    find.mockReturnValueOnce({
-      sort: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockReturnThis(),
-      lean: async () => [
-        {
-          _id: id,
-          name: 'Legacy notes',
-          citationTargets: [{ key: bookPassageKey(address), blockId }],
-        },
-      ],
-    } as never);
-    find.mockReturnValueOnce({
-      lean: async () => [{ _id: id, documentContent: legacyContent }],
-    } as never);
-    await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([
-      { id: String(id), name: 'Legacy notes', blockId, excerpt: 'First' },
-      {
-        id: String(id),
-        name: 'Legacy notes',
-        blockId: secondBlock,
-        excerpt: 'Second',
-      },
-    ]);
-    expect(find).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        userId: { $eq: owner },
-        deleted: false,
-        _id: { $in: [id] },
-      }),
-      { documentContent: 1 }
-    );
-  });
-
-  it('hides a legacy match if its Document becomes unavailable before content is read', async () => {
+  it('skips unindexed backlinks without reading document content', async () => {
     const find = vi.spyOn(ResourceModel, 'find');
     find.mockReturnValueOnce({
       sort: vi.fn().mockReturnThis(),
@@ -803,8 +728,8 @@ describe('native document saves', () => {
         },
       ],
     } as never);
-    find.mockReturnValueOnce({ lean: async () => [] } as never);
     await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([]);
+    expect(find).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a simultaneous edit with a conflicting document at the next revision', async () => {

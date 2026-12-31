@@ -65,6 +65,8 @@ async function setup(
     layout: { isBottomTabOpen: false },
     panels: [
       {
+        activeTabId: 'book:indopak',
+        tabs: [{ id: 'book:indopak', fileType: 'reading', source: 'indopak' }],
         direction: 'left',
         active: true,
         fileType: 'reading',
@@ -632,6 +634,14 @@ test('annotation controls remain clickable beyond the book text margin', async (
     layout: { isBottomTabOpen: false },
     panels: [
       {
+        activeTabId: 'book:ibn-kathir',
+        tabs: [
+          {
+            id: 'book:ibn-kathir',
+            fileType: 'reading',
+            source: 'ibn-kathir',
+          },
+        ],
         direction: 'left',
         active: true,
         fileType: 'reading',
@@ -706,12 +716,22 @@ test('reader annotation lists stay scoped to the open book', async ({
       layout: { isBottomTabOpen: false, isSplit: true },
       panels: [
         {
+          activeTabId: 'book:sahih',
+          tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
           direction: 'left',
           active: true,
           fileType: 'reading',
           source: 'sahih',
         },
         {
+          activeTabId: 'book:ibn-kathir',
+          tabs: [
+            {
+              id: 'book:ibn-kathir',
+              fileType: 'reading',
+              source: 'ibn-kathir',
+            },
+          ],
           direction: 'right',
           active: false,
           fileType: 'reading',
@@ -868,6 +888,8 @@ for (const theme of ['light', 'dark'] as const) {
       },
       panels: [
         {
+          activeTabId: 'book:sahih',
+          tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
           direction: 'left',
           active: true,
           fileType: 'reading',
@@ -1756,6 +1778,8 @@ test('history uses the Suhuf palette in light mode', async ({ page }) => {
     layout: { isBottomTabOpen: false },
     panels: [
       {
+        activeTabId: 'book:indopak',
+        tabs: [{ id: 'book:indopak', fileType: 'reading', source: 'indopak' }],
         direction: 'left',
         active: true,
         fileType: 'reading',
@@ -1932,6 +1956,10 @@ test('repairs a changed quotation edition through the book destination picker', 
           ],
         },
         {
+          activeTabId: 'book:indopak',
+          tabs: [
+            { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+          ],
           direction: 'right',
           active: false,
           fileType: 'reading',
@@ -2050,6 +2078,10 @@ test('selected Document text links to a book passage and can be cancelled', asyn
           ],
         },
         {
+          activeTabId: 'book:indopak',
+          tabs: [
+            { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+          ],
           direction: 'right',
           active: false,
           fileType: 'reading',
@@ -3125,6 +3157,10 @@ test('Connections saves independent book and file scroll positions like work pan
       },
       panels: [
         {
+          activeTabId: 'book:indopak',
+          tabs: [
+            { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+          ],
           direction: 'left',
           active: true,
           fileType: 'reading',
@@ -3240,6 +3276,8 @@ test('Connections highlights the commentary covering a selected ayah', async ({
     },
     panels: [
       {
+        activeTabId: 'book:indopak',
+        tabs: [{ id: 'book:indopak', fileType: 'reading', source: 'indopak' }],
         direction: 'left',
         active: true,
         fileType: 'reading',
@@ -3612,6 +3650,8 @@ test('Add sources shows an error only after the five-source limit', async ({
     },
     panels: [
       {
+        activeTabId: 'book:indopak',
+        tabs: [{ id: 'book:indopak', fileType: 'reading', source: 'indopak' }],
         direction: 'left',
         active: true,
         fileType: 'reading',
@@ -3705,12 +3745,22 @@ test('Persists separate book text sizes for both work panes and Connections', as
     },
     panels: [
       {
+        activeTabId: 'book:sahih',
+        tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
         direction: 'left',
         active: true,
         fileType: 'reading',
         source: 'sahih',
       },
       {
+        activeTabId: 'book:ibn-kathir',
+        tabs: [
+          {
+            id: 'book:ibn-kathir',
+            fileType: 'reading',
+            source: 'ibn-kathir',
+          },
+        ],
         direction: 'right',
         active: false,
         fileType: 'reading',
@@ -3838,6 +3888,8 @@ test('Opening multiple connections at the tab limit replaces only the chosen sou
     layout: { isBottomTabOpen: false, connectionTabs: tabs },
     panels: [
       {
+        activeTabId: 'book:indopak',
+        tabs: [{ id: 'book:indopak', fileType: 'reading', source: 'indopak' }],
         direction: 'left',
         active: true,
         fileType: 'reading',

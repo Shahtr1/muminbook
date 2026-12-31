@@ -66,14 +66,25 @@ async function openReading(
   const config: SuhufConfig = {
     layout: { isSplit: split, splitRatio: [50, 50], connectionTabs: [] },
     panels: [
-      { active: true, direction: 'left', fileType: 'reading', source },
+      {
+        active: true,
+        direction: 'left',
+        fileType: 'reading',
+        source,
+        activeTabId: 'book:' + source,
+        tabs: [{ id: 'book:' + source, fileType: 'reading', source }],
+      },
       ...(split
         ? [
             {
               active: false,
               direction: 'right',
-              fileType: 'reading',
+              fileType: 'reading' as const,
               source,
+              activeTabId: 'book:' + source,
+              tabs: [
+                { id: 'book:' + source, fileType: 'reading' as const, source },
+              ],
             } as const,
           ]
         : []),

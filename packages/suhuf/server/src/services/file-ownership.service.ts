@@ -8,22 +8,9 @@ export async function findBookWorkspaces(userId: PrimaryId, source: string) {
   return SuhufModel.find({
     userId: { $eq: userId },
     opening: { $ne: true },
-    $or: [
-      {
-        'config.panels.tabs': {
-          $elemMatch: { fileType: FileType.Reading, source: { $eq: source } },
-        },
-      },
-      {
-        'config.panels': {
-          $elemMatch: {
-            fileType: FileType.Reading,
-            source: { $eq: source },
-            tabs: { $exists: false },
-          },
-        },
-      },
-    ],
+    'config.panels.tabs': {
+      $elemMatch: { fileType: FileType.Reading, source: { $eq: source } },
+    },
   })
     .select('_id title')
     .sort({ updatedAt: -1 })
@@ -33,15 +20,8 @@ export async function findBookWorkspaces(userId: PrimaryId, source: string) {
 export function workspaceFileIds(config: Partial<SuhufDocument['config']>) {
   const ids: string[] = [];
   for (const panel of config.panels ?? []) {
-    if (panel.tabs) {
-      for (const tab of panel.tabs)
-        if (tab.fileType === 'user' && tab.source) ids.push(tab.source);
-    } else if (panel.fileType === 'user' && (panel.source || panel.fileId))
-      ids.push(panel.source ?? panel.fileId!);
-  }
-  if (!config.panels?.some((panel) => panel.tabs)) {
-    for (const tab of config.layout?.fileTabs ?? [])
-      if (!ids.includes(tab.id)) ids.push(tab.id);
+    for (const tab of panel.tabs ?? [])
+      if (tab.fileType === FileType.User && tab.source) ids.push(tab.source);
   }
   const normalized = ids.map((id) => id.toLowerCase());
   appAssert(
@@ -62,16 +42,10 @@ export async function findFileWorkspace(userId: PrimaryId, fileId: string) {
           $elemMatch: { fileType: FileType.User, source: { $eq: fileId } },
         },
       },
-      { 'config.layout.fileTabs.id': { $eq: fileId } },
-      {
-        'config.panels': {
-          $elemMatch: {
-            fileType: FileType.User,
-            tabs: { $exists: false },
-            source: { $eq: fileId },
-          },
-        },
-      },
     ],
   });
+}
+
+export function ensureWorkspaceFileOwnershipIndex() {
+  return SuhufModel.createIndexes();
 }
