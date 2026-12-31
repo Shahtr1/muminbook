@@ -260,10 +260,6 @@ export const restoreAllResources = async (userId: PrimaryId) => {
   for (const resource of resources) {
     const isLostAndFound = await shouldRestoreAsLostAndFound(resource, userId);
 
-    if (!isLostAndFound && (await hasConflict(resource.path, userId))) {
-      continue;
-    }
-
     const lostAndFound = isLostAndFound
       ? await findOrCreateLostAndFound(userId)
       : null;
@@ -271,6 +267,7 @@ export const restoreAllResources = async (userId: PrimaryId) => {
     const newBasePath = isLostAndFound
       ? normalizeSlashes(`${lostAndFound!.path}/${resource.name}`)
       : resource.path;
+    if (await hasConflict(newBasePath, userId)) continue;
 
     const newParentId = (
       isLostAndFound ? lostAndFound!._id : resource.parent

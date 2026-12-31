@@ -32,7 +32,11 @@ export const apiOptions = {
       const response = await adapter(config);
       if (
         startupEnabled &&
-        String(response.headers['content-type']).includes('text/html')
+        Object.entries(response.headers).some(
+          ([name, value]) =>
+            name.toLowerCase() === 'content-type' &&
+            String(value).toLowerCase().includes('text/html')
+        )
       ) {
         // The hosting provider can answer with an HTML page before Express starts.
         throw new axios.AxiosError(

@@ -754,6 +754,7 @@ describe('Restore Resource Service', () => {
       ] as any);
       vi.mocked(ResourceModel.findOne)
         .mockResolvedValueOnce(null) // orphan1 parent missing
+        .mockResolvedValueOnce(null) // first destination is available
         .mockResolvedValueOnce(null); // orphan2 parent missing
 
       vi.mocked(findOrCreateLostAndFound).mockResolvedValue(

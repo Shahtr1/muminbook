@@ -1,6 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import * as path from 'path';
 
+const criticalCoverage = {
+  lines: 71,
+  functions: 71,
+  branches: 71,
+  statements: 71,
+} as const;
+
 export default defineConfig({
   test: {
     globals: true,
@@ -31,10 +38,11 @@ export default defineConfig({
         'scripts/**',
       ],
       thresholds: {
-        lines: 60,
-        functions: 60,
-        branches: 60,
-        statements: 60,
+        ...criticalCoverage,
+        '../suhuf/server/src/services/workspace-files.service.ts':
+          criticalCoverage,
+        '../explorer/server/src/services/trash/restore-resource.service.ts':
+          criticalCoverage,
       },
     },
     include: [

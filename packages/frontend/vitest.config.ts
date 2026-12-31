@@ -2,6 +2,14 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import * as path from 'path';
 
+const criticalCoverage = {
+  perFile: true,
+  lines: 71,
+  functions: 71,
+  branches: 71,
+  statements: 71,
+} as const;
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -47,10 +55,16 @@ export default defineConfig({
         'ios/**',
       ],
       thresholds: {
-        lines: 60,
-        functions: 60,
-        branches: 60,
-        statements: 60,
+        lines: 70.1,
+        functions: 70.1,
+        branches: 70.1,
+        statements: 70.1,
+        'src/lib/api/client/*.ts': criticalCoverage,
+        'src/app/window-apps/suhuf/androidOfflineBooks.ts': criticalCoverage,
+        'src/features/apps/hooks/useAppsDashboardConfig.ts': criticalCoverage,
+        '../sada/src/components/StreamedRecitation.tsx': criticalCoverage,
+        '../suhuf/src/bookAnnotationSelection.ts': criticalCoverage,
+        '../admin/src/config/AdminConfigPage.tsx': criticalCoverage,
       },
     },
     include: [

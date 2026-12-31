@@ -3,10 +3,13 @@ import API from '@muminbook/web/transport';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { useHadithNavigation } from '../useHadithNavigation';
 
 vi.mock('@muminbook/web/transport', () => ({ default: { get: vi.fn() } }));
+beforeEach(() => {
+  vi.mocked(API.get).mockReset();
+});
 
 function hadith(
   id: number,
@@ -75,4 +78,36 @@ it('turns from a restored source entry to the next distinct hadith across pages'
     '/books/hadith/sahih-bukhari?order=number&includeSourceEntries=true&after=1&afterRef=1',
     expect.anything()
   );
+});
+
+it('loads only the linked entry in Connections, then retries that entry after a failure', async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const get = vi.mocked(API.get);
+  get
+    .mockRejectedValueOnce(new Error('Temporary failure'))
+    .mockResolvedValueOnce(hadith(12));
+  const { result } = renderHook(
+    () =>
+      useHadithNavigation({
+        source: 'sahih-bukhari',
+        position: { id: 'hadith-ar-12', uuid: 12, offset: 90 },
+        showNavigation: false,
+        onChoose: vi.fn(),
+      }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }
+  );
+
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  await act(() => result.current.retry());
+  await waitFor(() => expect(result.current.entry?.id).toBe(12));
+  expect(get.mock.calls.map(([url]) => url)).toEqual([
+    '/books/hadith/sahih-bukhari/12',
+    '/books/hadith/sahih-bukhari/12',
+  ]);
 });

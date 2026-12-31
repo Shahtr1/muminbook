@@ -418,7 +418,7 @@ After running coverage:
 
 ### Coverage Goals
 
-Both the frontend and backend suites enforce 60% coverage for statements, branches, functions, and lines.
+The coverage target is above 70% for statements, branches, functions, and lines in every workspace suite. The backend enforces a 71% global floor and the frontend enforces a 70.1% global floor. Both suites enforce 71% for selected critical files. Check all four metrics in the CI report and address gaps with behavior tests that cover failures and boundary cases.
 
 **Priority Areas:**
 
