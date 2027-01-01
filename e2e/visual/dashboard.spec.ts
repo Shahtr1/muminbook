@@ -250,7 +250,6 @@ for (const mode of ['light', 'dark'] as const) {
     expect(shelfTile.y).toBe(
       quranTile.y + quranTile.height + (info.project.use.hasTouch ? 12 : 18)
     );
-    expect(filesTile!.y).toBe(suhufTile!.y);
     expect(familyTile!.y).toBe(suhufTile!.y);
     expect(filesTile!.width).toBeCloseTo(suhufTile!.width, 0);
     expect(familyTile!.width).toBeCloseTo(suhufTile!.width, 0);
@@ -261,9 +260,19 @@ for (const mode of ['light', 'dark'] as const) {
       expect(quranTile.y).toBe(prayerTile!.y + prayerTile!.height + 12);
       expect(shelfTile.height).toBeLessThan(quranTile.height);
       expect(suhufTile!.height).toBeLessThanOrEqual(90);
-      expect(qiblaTile.x).toBe(sadaTile!.x);
+      expect(qiblaTile.x).toBe(shelfTile.x);
       expect(qiblaTile.y).toBe(shelfTile.y + shelfTile.height + 12);
-      expect(suhufTile!.y).toBe(qiblaTile.y + qiblaTile.height + 12);
+      expect(suhufTile!.y).toBe(qiblaTile.y);
+      expect(suhufTile!.x).toBeCloseTo(qiblaTile.x + qiblaTile.width + 12, 0);
+      expect(familyTile!.x).toBeCloseTo(
+        suhufTile!.x + suhufTile!.width + 12,
+        0
+      );
+      expect(filesTile!.x).toBe(suhufTile!.x);
+      expect(filesTile!.y).toBe(suhufTile!.y + suhufTile!.height + 12);
+      expect(filesTile!.y + filesTile!.height).toBe(
+        qiblaTile.y + qiblaTile.height
+      );
     } else {
       expect(sadaTile!.x).toBe(prayerTile!.x);
       expect(sadaTile!.y).toBe(prayerTile!.y + prayerTile!.height + 18);
@@ -274,11 +283,17 @@ for (const mode of ['light', 'dark'] as const) {
       expect(qiblaTile.y).toBe(sadaTile!.y + sadaTile!.height + 18);
       expect(suhufTile!.x).toBe(qiblaTile.x);
       expect(suhufTile!.y).toBe(qiblaTile.y + qiblaTile.height + 18);
+      expect(filesTile!.y).toBe(suhufTile!.y);
+      expect(filesTile!.x).toBeCloseTo(suhufTile!.x + suhufTile!.width + 18, 0);
+      expect(familyTile!.x).toBeCloseTo(
+        filesTile!.x + filesTile!.width + 18,
+        0
+      );
+      expect(familyTile!.x + familyTile!.width).toBeCloseTo(
+        qiblaTile.x + qiblaTile.width,
+        0
+      );
     }
-    expect(familyTile!.x + familyTile!.width).toBeCloseTo(
-      qiblaTile.x + qiblaTile.width,
-      0
-    );
     const player = main.getByRole('region', {
       name: 'vertical playback widget',
     });
