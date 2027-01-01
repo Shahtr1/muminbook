@@ -30,6 +30,7 @@ export async function sadaSession(
     '/resources/is-trash-empty': true,
     '/resources/overview': { pinned: [], quickAccess: [] },
     '/books': [],
+    '/books/favourites': [],
     '/books/quran-recitations': [
       {
         id: '7',

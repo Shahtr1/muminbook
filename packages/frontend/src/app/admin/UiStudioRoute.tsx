@@ -10,12 +10,14 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { AppsIcon } from '@/app/icons/AppsIcon';
+import { GamesIcon } from '@/features/games/icons/GamesIcon';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
   CaliphMedallionPreview,
   DashboardAppTilePreview,
   DashboardCompassPreview,
+  DashboardFavouriteBooksPreview,
   DashboardGreetingPreview,
   DashboardSadaPreview,
   AppsSelectorTilePreview,
@@ -53,6 +55,7 @@ const contributions = {
       searchTerms: 'logo app loader',
     },
     { name: 'Apps', app: AppsIcon, searchTerms: 'app selector launcher grid' },
+    { name: 'Games', app: GamesIcon, searchTerms: 'gamepad controller' },
     {
       name: 'Prayer lantern',
       app: PrayerLantern,
@@ -98,6 +101,17 @@ const contributions = {
     },
     {
       category: 'patterns',
+      name: 'Dashboard favourite books',
+      variants:
+        'Textured book spines, animated cover reveal and swipe navigation',
+      description:
+        'All books stay in view. Hover, focus or swipe to preview a cover.',
+      usage:
+        '<FavouriteBooksCard><FavouriteBookshelf books={books} onOpen={openBook} /></FavouriteBooksCard>',
+      Preview: DashboardFavouriteBooksPreview,
+    },
+    {
+      category: 'patterns',
       name: 'Dashboard greeting',
       variants: 'Arabic and English',
       description: 'The profile greeting and both calendar dates.',
@@ -115,9 +129,9 @@ const contributions = {
     },
     {
       category: 'patterns',
-      name: 'Dashboard Sada player',
+      name: 'Dashboard Sada tile',
       variants: 'Recitation controls',
-      description: 'Control Quran recitation from the dashboard.',
+      description: 'Control the current recitation or open Sada from the tile.',
       usage: '<DashboardSadaTile onOpen={openSada} />',
       Preview: DashboardSadaPreview,
     },

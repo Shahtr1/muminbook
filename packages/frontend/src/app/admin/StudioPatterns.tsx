@@ -15,6 +15,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
 import { CompassDial } from '@/features/dashboard/CompassDial';
 import { DashboardGreeting } from '@/features/dashboard/DashboardGreeting';
+import { FavouriteBooksCard } from '@/features/dashboard/DashboardFavourites';
+import { FavouriteBookshelf } from '@/features/dashboard/FavouriteBookshelf';
 import {
   PrayerCard,
   QiblaCompass,
@@ -125,6 +127,43 @@ export function DashboardGreetingPreview() {
   );
 }
 
+const sampleFavouriteBooks = [
+  {
+    uuid: 'indopak',
+    label: 'The Holy Quran',
+    image: 'quran-cover.jpg',
+    coverColor: '#0d2019',
+  },
+  {
+    uuid: 'ibn-kathir',
+    label: 'Ibn Kathir — Abridged',
+    image: 'ibn-kathir-cover.png',
+    coverColor: '#9b773c',
+  },
+  {
+    uuid: 'sahih',
+    label: 'Saheeh International',
+    image: 'sahih-int-cover.jpg',
+    coverColor: '#112642',
+  },
+];
+
+export function DashboardFavouriteBooksPreview() {
+  const [book, setBook] = useState<string>();
+  return (
+    <Stack gap="3">
+      <Stack w="min(100%, 540px)" h="270px">
+        <FavouriteBooksCard>
+          <FavouriteBookshelf
+            books={sampleFavouriteBooks}
+            onOpen={(_source, name) => setBook(name)}
+          />
+        </FavouriteBooksCard>
+      </Stack>
+      {book && <Text role="status">Selected {book}</Text>}
+    </Stack>
+  );
+}
 export function DashboardCompassPreview() {
   const [heading, setHeading] = useState(0);
   return (

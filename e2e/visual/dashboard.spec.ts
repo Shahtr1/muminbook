@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { dashboardBooks } from './fixtures/dashboard-books';
 import { sadaSession } from './fixtures/sada-session';
 
 const dailyPassages = {
@@ -102,7 +103,10 @@ for (const mode of ['light', 'dark'] as const) {
     page,
   }, info) => {
     info.setTimeout(60_000);
-    await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
+    await sadaSession(page, {
+      ...dashboardBooks,
+      '/books/quran-dashboard': dailyPassages,
+    });
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode
@@ -132,6 +136,12 @@ for (const mode of ['light', 'dark'] as const) {
     });
     const main = page.getByRole('main');
     await expect(greeting).toBeVisible();
+    await expect(greeting).toHaveCSS('font-family', /Quattrocento/u);
+    await expect(main.locator('.dashboard-date')).toHaveCSS(
+      'font-family',
+      /Geist/u
+    );
+    await page.evaluate(() => document.fonts.ready);
     await expect(main.locator('.dashboard-greeting')).toHaveCSS(
       'background-image',
       /radial-gradient.*linear-gradient/
@@ -146,7 +156,7 @@ for (const mode of ['light', 'dark'] as const) {
     expect(await main.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
       page.viewportSize()!.width
     );
-    await expect(main.locator('[data-dashboard-card]')).toHaveCount(7);
+    await expect(main.locator('[data-dashboard-card]')).toHaveCount(8);
     for (const tile of await main.locator('.dashboard-card').all()) {
       await expect(tile).toHaveCSS(
         'background-image',
@@ -210,50 +220,78 @@ for (const mode of ['light', 'dark'] as const) {
           main.locator(`[data-dashboard-card="${id}"]`).boundingBox()
         )
       );
-    for (const neighbor of [prayerTile!, card!]) {
-      expect(Math.abs(sadaTile!.width - neighbor.width)).toBeLessThanOrEqual(1);
-      expect(sadaTile!.height).toBe(neighbor.height);
-    }
-    for (const neighbor of [filesTile!, familyTile!]) {
-      expect(Math.abs(suhufTile!.width - neighbor.width)).toBeLessThanOrEqual(
-        1
-      );
-      expect(suhufTile!.height).toBe(neighbor.height);
-    }
+    const shelf = main.locator('[data-dashboard-card="favourites"]');
+    const quran = main.locator('[data-dashboard-card="ayah"]');
+    const shelfHeading = shelf.getByRole('heading', {
+      name: 'Favourite Books',
+    });
+    const quranHeading = quran.getByRole('heading', { name: 'Quran & Duas' });
+    const headingStart = (heading: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      return range.getBoundingClientRect().left;
+    };
+    expect(await shelfHeading.evaluate(headingStart)).toBeCloseTo(
+      await quranHeading.evaluate(headingStart),
+      0
+    );
+    await expect(
+      shelf.getByRole('button', { name: 'The Holy Quran' })
+    ).toHaveAttribute('data-featured', 'true');
+    await expect(shelf.locator('img').first()).toBeVisible();
+    const shelfTile = (await shelf.boundingBox())!;
+    const quranTile = (await quran.boundingBox())!;
+    const qiblaTile = (await qibla.boundingBox())!;
+
+    expect(sadaTile!.width).toBeCloseTo(prayerTile!.width, 0);
+    expect(sadaTile!.height).toBe(prayerTile!.height);
+    expect(shelfTile.x).toBe(quranTile.x);
+    expect(shelfTile.width).toBe(quranTile.width);
+    expect(shelfTile.y).toBe(
+      quranTile.y + quranTile.height + (info.project.use.hasTouch ? 12 : 18)
+    );
+    expect(familyTile!.y).toBe(suhufTile!.y);
+    expect(filesTile!.width).toBeCloseTo(suhufTile!.width, 0);
+    expect(familyTile!.width).toBeCloseTo(suhufTile!.width, 0);
+
     if (info.project.use.hasTouch) {
-      const quranTile = (await main
-        .locator('[data-dashboard-card="ayah"]')
-        .boundingBox())!;
-      expect(prayerTile!.height).toBeLessThanOrEqual(190);
-      expect(quranTile.height).toBeLessThanOrEqual(290);
+      expect(sadaTile!.y).toBe(prayerTile!.y);
+      expect(sadaTile!.x - prayerTile!.x - prayerTile!.width).toBeCloseTo(12);
+      expect(quranTile.y).toBe(prayerTile!.y + prayerTile!.height + 12);
+      expect(shelfTile.height).toBeLessThan(quranTile.height);
       expect(suhufTile!.height).toBeLessThanOrEqual(90);
-      expect(filesTile!.y).toBe(suhufTile!.y);
-      expect(familyTile!.y).toBe(suhufTile!.y + suhufTile!.height + 12);
+      expect(qiblaTile.x).toBe(shelfTile.x);
+      expect(qiblaTile.y).toBe(shelfTile.y + shelfTile.height + 12);
+      expect(suhufTile!.y).toBe(qiblaTile.y);
+      expect(suhufTile!.x).toBeCloseTo(qiblaTile.x + qiblaTile.width + 12, 0);
+      expect(familyTile!.x).toBeCloseTo(
+        suhufTile!.x + suhufTile!.width + 12,
+        0
+      );
+      expect(filesTile!.x).toBe(suhufTile!.x);
+      expect(filesTile!.y).toBe(suhufTile!.y + suhufTile!.height + 12);
+      expect(filesTile!.y + filesTile!.height).toBe(
+        qiblaTile.y + qiblaTile.height
+      );
     } else {
-      const quranTile = (await main
-        .locator('[data-dashboard-card="ayah"] .dashboard-card')
-        .boundingBox())!;
-      const lastShortcut = (await main
-        .locator('[data-dashboard-card="family"] .dashboard-card')
-        .boundingBox())!;
-      expect(quranTile.width).toBeGreaterThan(sadaTile!.width);
-      expect(
-        Math.abs(
-          quranTile.x + quranTile.width - lastShortcut.x - lastShortcut.width
-        )
-      ).toBeLessThanOrEqual(1);
-      expect(quranTile.height).toBe(sadaTile!.height + 104 + 18);
-      expect(prayerTile!.x).toBe(card!.x);
-      expect(card!.y).toBe(prayerTile!.y + prayerTile!.height + 18);
+      expect(sadaTile!.x).toBe(prayerTile!.x);
+      expect(sadaTile!.y).toBe(prayerTile!.y + prayerTile!.height + 18);
       expect(prayerTile!.x).toBeLessThan(quranTile.x);
-      expect(quranTile.x).toBe(sadaTile!.x);
-      expect(suhufTile!.y).toBe(familyTile!.y);
+      expect(shelfTile.height).toBe(quranTile.height);
+      expect(qiblaTile.x).toBe(sadaTile!.x);
+      expect(qiblaTile.width).toBe(sadaTile!.width);
+      expect(qiblaTile.y).toBe(sadaTile!.y + sadaTile!.height + 18);
+      expect(suhufTile!.x).toBe(qiblaTile.x);
+      expect(suhufTile!.y).toBe(qiblaTile.y + qiblaTile.height + 18);
       expect(filesTile!.y).toBe(suhufTile!.y);
-      expect(suhufTile!.x - sadaTile!.x - sadaTile!.width).toBe(18);
-      expect(filesTile!.x - suhufTile!.x - suhufTile!.width).toBe(18);
-      expect(familyTile!.x - filesTile!.x - filesTile!.width).toBe(18);
-      expect(sadaTile!.y + sadaTile!.height - prayerTile!.y).toBe(
-        5 * 104 + 4 * 18
+      expect(filesTile!.x).toBeCloseTo(suhufTile!.x + suhufTile!.width + 18, 0);
+      expect(familyTile!.x).toBeCloseTo(
+        filesTile!.x + filesTile!.width + 18,
+        0
+      );
+      expect(familyTile!.x + familyTile!.width).toBeCloseTo(
+        qiblaTile.x + qiblaTile.width,
+        0
       );
     }
     const player = main.getByRole('region', {
@@ -268,16 +306,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(name).toHaveCSS('white-space', 'nowrap');
       await expect(name).toHaveCSS('text-overflow', 'ellipsis');
     }
-    if (info.project.use.hasTouch) {
-      expect(
-        await reciter.evaluate((name) => name.scrollWidth > name.clientWidth)
-      ).toBe(true);
-    }
     await expect(player).toHaveCSS('--sada-control', '#d5edb3');
     await expect(
-      main
-        .getByRole('button', { name: 'Sada', exact: true })
-        .locator('[data-sada-mark]')
+      main.locator('[data-dashboard-card="sada"] [data-sada-mark]')
     ).toHaveCSS(
       'color',
       mode === 'dark' ? 'rgb(213, 237, 179)' : 'rgb(69, 104, 44)'
@@ -324,12 +355,223 @@ for (const mode of ['light', 'dark'] as const) {
         citation.x + citation.width + 15 <= action.x
     ).toBe(true);
     await expect(main.getByText('Open Suhuf', { exact: true })).toHaveCount(0);
+    const shelfPath = info.outputPath('favourite-books.png');
+    await shelf.screenshot({ path: shelfPath, animations: 'disabled' });
+    await info.attach('Favourite books', {
+      path: shelfPath,
+      contentType: 'image/png',
+    });
     await greeting.scrollIntoViewIfNeeded();
     const path = info.outputPath('dashboard.png');
     await page.screenshot({ path, fullPage: true });
     await info.attach('Dashboard', { path, contentType: 'image/png' });
+
+    const openSada = main.getByRole('button', { name: 'Sada', exact: true });
+    await expect(
+      player.getByRole('button', { name: 'Play', exact: true })
+    ).toBeEnabled();
+    await expect(
+      player.getByRole('slider', { name: 'Playback position' })
+    ).toBeVisible();
+    const duration = player.getByRole('button', {
+      name: 'Show time remaining',
+    });
+    if (info.project.use.hasTouch) await duration.tap();
+    else await duration.click();
+    await expect(duration).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL('/dashboard');
+    const position = { x: 25, y: 20 };
+    if (info.project.use.hasTouch) await openSada.tap({ position });
+    else await openSada.click({ position });
+    await expect(page).toHaveURL(/\/sada(?:\?|$)/u);
   });
 }
+
+test('Sada keeps its transport disabled before a recitation is selected', async ({
+  page,
+}) => {
+  await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
+  await page.goto('/dashboard');
+  const player = page.getByRole('region', { name: 'vertical playback widget' });
+  await expect(player.getByText('No recitation selected')).toBeVisible();
+  for (const name of ['Previous recitation', 'Play', 'Next recitation']) {
+    await expect(
+      player.getByRole('button', { name, exact: true })
+    ).toBeDisabled();
+  }
+  await page.getByRole('button', { name: 'Sada', exact: true }).press('Enter');
+  await expect(page).toHaveURL(/\/sada(?:\?|$)/u);
+});
+
+test('favourite books preview in 3D and open the Library workspace chooser', async ({
+  page,
+  context,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await sadaSession(page, {
+    ...dashboardBooks,
+    '/books/quran-dashboard': dailyPassages,
+    '/suhuf/books/indopak/workspaces': [
+      { id: 'quran-study', title: 'Quran study' },
+    ],
+    '/suhuf/books/ibn-kathir/workspaces': [
+      { id: 'study', title: 'Tafsir study' },
+    ],
+  });
+  await page.goto('/dashboard');
+  const shelf = page.getByRole('group', { name: 'Favourite books shelf' });
+  const first = shelf.getByRole('button', { name: 'The Holy Quran' });
+  const tafsir = shelf.getByRole('button', { name: 'Ibn Kathir — Abridged' });
+  await shelf.scrollIntoViewIfNeeded();
+  await expect(first).toHaveAttribute('data-featured', 'true');
+  await expect(tafsir.locator('.favourite-bookshelf-cover')).toHaveCSS(
+    'box-shadow',
+    /rgba/
+  );
+  const spine = tafsir.locator('.favourite-bookshelf-spine img');
+  await expect(spine).toHaveAttribute(
+    'src',
+    /book-spines\/ibn-kathir-cover\.webp/u
+  );
+  await expect
+    .poll(() =>
+      spine.evaluate(
+        (image: HTMLImageElement) =>
+          image.complete &&
+          image.naturalWidth > 0 &&
+          image.naturalHeight > image.naturalWidth
+      )
+    )
+    .toBe(true);
+  const edges = await first.evaluate((element) =>
+    ['.favourite-bookshelf-spine', '.favourite-bookshelf-cover'].map(
+      (selector) => {
+        const { top, bottom } = element
+          .querySelector(selector)!
+          .getBoundingClientRect();
+        return { top, bottom };
+      }
+    )
+  );
+  expect(edges[0].top).toBeCloseTo(edges[1].top);
+  expect(edges[0].bottom).toBeCloseTo(edges[1].bottom);
+
+  await expect(shelf.getByRole('button')).toHaveCount(6);
+  const booksFit = () =>
+    shelf.evaluate((track) => {
+      const shelfBounds = track.getBoundingClientRect();
+      return [...track.querySelectorAll('button')].every((button) => {
+        const face = button.querySelector(
+          button.hasAttribute('data-featured')
+            ? '.favourite-bookshelf-cover'
+            : '.favourite-bookshelf-spine'
+        )!;
+        const bounds = face.getBoundingClientRect();
+        return (
+          bounds.left >= shelfBounds.left && bounds.right <= shelfBounds.right
+        );
+      });
+    });
+  await expect.poll(booksFit).toBe(true);
+
+  if (info.project.use.hasTouch) {
+    await first.locator('.favourite-bookshelf-cover').tap();
+    const quranDialog = page.getByRole('dialog', {
+      name: 'Open The Holy Quran',
+    });
+    await expect(
+      quranDialog.getByRole('button', { name: 'Go to Quran study' })
+    ).toBeVisible();
+    await quranDialog.getByRole('button', { name: 'Cancel' }).tap();
+    await expect(quranDialog).toBeHidden();
+    await shelf.scrollIntoViewIfNeeded();
+    const touch = await context.newCDPSession(page);
+    const swipe = async (direction: -1 | 1) => {
+      const box = (await shelf.boundingBox())!;
+      const x = Math.round(box.x + box.width / 2);
+      const y = Math.round(box.y + box.height / 2);
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
+      });
+      for (const distance of [20, 40, 65]) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x + direction * distance, y }],
+        });
+      }
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+    };
+    await swipe(-1);
+    await expect(tafsir).toHaveAttribute('data-featured', 'true');
+    await swipe(-1);
+    await expect(
+      shelf.getByRole('button', { name: 'Saheeh International' })
+    ).toHaveAttribute('data-featured', 'true');
+    await swipe(1);
+    await expect(tafsir).toHaveAttribute('data-featured', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  } else {
+    await tafsir.hover();
+    await expect(tafsir).toHaveAttribute('data-featured', 'true');
+    await first.focus();
+    await expect(first).toHaveAttribute('data-featured', 'true');
+    await tafsir.focus();
+    await tafsir.press('Enter');
+    const dialog = page.getByRole('dialog', {
+      name: 'Open Ibn Kathir — Abridged',
+    });
+    await expect(
+      dialog.getByRole('button', { name: 'Go to Tafsir study' })
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
+  await expect.poll(booksFit).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(tafsir.locator('.favourite-bookshelf-volume')).toHaveCSS(
+    'transition-duration',
+    '0s'
+  );
+});
+
+test('the favourite books card gives loading and retry their full content area', async ({
+  page,
+}) => {
+  await sadaSession(page, dashboardBooks);
+  const gate = Promise.withResolvers<void>();
+  let fail = true;
+  await page.route('**/books/favourites', async (route) => {
+    if (!fail)
+      return route.fulfill({ json: dashboardBooks['/books/favourites'] });
+    await gate.promise;
+    return route.fulfill({ status: 404, json: { message: 'Unavailable' } });
+  });
+  await page.goto('/dashboard');
+  const card = page.locator('[data-dashboard-card="favourites"]');
+  const title = card.getByRole('heading', { name: 'Favourite Books' });
+  const loader = card.getByRole('status', { name: 'Loading favourite books' });
+  await loader.scrollIntoViewIfNeeded();
+  const cardBox = (await card.boundingBox())!;
+  const titleBox = (await title.boundingBox())!;
+  const loadingBox = (await loader.boundingBox())!;
+  expect(loadingBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+  expect(loadingBox.height).toBeGreaterThan(cardBox.height / 2);
+  expect(loadingBox.x + loadingBox.width / 2).toBeCloseTo(
+    cardBox.x + cardBox.width / 2
+  );
+  gate.resolve();
+  const retry = card.getByRole('button', { name: 'Retry loading page' });
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  await expect(
+    card.getByRole('button', { name: 'The Holy Quran' })
+  ).toBeVisible();
+});
 
 test('keyboard moves a dashboard tile and keeps its location across reload', async ({
   page,

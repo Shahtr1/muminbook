@@ -1148,6 +1148,39 @@ for (const mode of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: mode });
     });
 
+    test('Games opens from Features and renders its controller SVG', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/books': [],
+        '/windows/sada': { open: false },
+      });
+      await page.goto('/features/apps');
+
+      const features = page.getByRole('complementary', {
+        name: 'Features navigation',
+      });
+      const gamesLink = features.getByRole('link', { name: 'Games' });
+      await gamesLink.click();
+
+      await expect(page).toHaveURL('/features/games');
+      await expect(gamesLink).toHaveAttribute('aria-current', 'page');
+      const games = page.getByRole('main');
+      await expect(
+        games.getByRole('heading', { name: 'Games', exact: true, level: 1 })
+      ).toBeVisible();
+      await expect(games.getByText('No games available yet.')).toBeVisible();
+      // The bounds include the artwork only once the external SVG is resolved.
+      await expect
+        .poll(() =>
+          games
+            .locator('svg use')
+            .evaluate((mark) => (mark as SVGUseElement).getBBox().width)
+        )
+        .toBeGreaterThan(60);
+      await reviewScreenshot(page, `games-${mode}.png`);
+    });
+
     test('Apps dashboard searches, switches views, and saves the account layout', async ({
       page,
     }, testInfo) => {
@@ -1189,6 +1222,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(menu.getByRole('menuitem')).toHaveText([
         'Family Tree',
         'Apps',
+        'Games',
       ]);
       await menu.getByRole('menuitem', { name: 'Apps' }).click();
       await expect(page).toHaveURL('/features/apps');
@@ -1849,6 +1883,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(features.getByRole('menuitem')).toHaveText([
           'Family Tree',
           'Apps',
+          'Games',
         ]);
         await expect(features.locator('svg, img')).toHaveCount(0);
         await page.keyboard.press('Escape');
@@ -1909,7 +1944,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(familyTree).toBeVisible();
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
-      ).toHaveText(['Family Tree', 'Apps']);
+      ).toHaveText(['Family Tree', 'Apps', 'Games']);
       await expect(
         page.getByRole('menu', { name: 'Features' }).locator('svg, img')
       ).toHaveCount(0);

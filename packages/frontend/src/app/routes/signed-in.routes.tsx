@@ -11,6 +11,7 @@ import { ProfilePage } from '@/features/account/ProfilePage';
 import { AppsDashboard } from '@/features/apps/AppsDashboard';
 import { Dashboard } from '@/features/dashboard/Dashboard';
 import { FamilyTree } from '@/features/family-tree/FamilyTree';
+import { GamesDashboard } from '@/features/games/GamesDashboard';
 import { Features } from '../Features';
 import type { WindowApp, WindowAppRegistry } from '../windows/types';
 
@@ -52,6 +53,7 @@ export function signedInRoutes(windowContributions: WindowRouteContributions) {
         <Route index element={<Navigate to="family-tree" />} />
         <Route path="family-tree" element={<FamilyTree />}></Route>
         <Route path="apps" element={<AppsDashboard />} />
+        <Route path="games" element={<GamesDashboard />} />
       </Route>
     </>
   );

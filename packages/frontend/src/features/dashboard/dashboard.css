@@ -1,3 +1,38 @@
+@font-face {
+  font-family: Geist;
+  src: url('./fonts/geist-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.dashboard-page,
+.dashboard-dialog,
+.dashboard-card,
+.dashboard-greeting {
+  font-family: Geist, 'Nunito Sans', sans-serif;
+}
+
+.dashboard-greeting .dashboard-welcome,
+.dashboard-card .dashboard-card-title,
+.dashboard-dialog .dashboard-dialog-heading > * {
+  font-family: 'QuattrocentoRegular', Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dashboard-card .dashboard-prayer-name,
+.dashboard-sada-widget .sada-details > strong {
+  letter-spacing: -0.025em;
+}
+
+.dashboard-date,
+.dashboard-prayer-time,
+.dashboard-qibla-status,
+.dashboard-sada-widget .playback-seek {
+  font-variant-numeric: tabular-nums;
+}
+
 .dashboard-page {
   width: 100%;
   min-width: 0;
@@ -75,7 +110,7 @@
   margin-block: 7px 4px;
   font-size: clamp(1.55rem, 3.5vw, 2.65rem);
   line-height: 1.12;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 .dashboard-greeting .dashboard-peace {
@@ -216,7 +251,6 @@
   flex: 0 0 auto;
   color: var(--dashboard-ink);
   font-size: clamp(1rem, 2vw, 1.36rem);
-  font-weight: 750;
   line-height: 1.16;
   padding-right: 26px;
 }
@@ -239,7 +273,7 @@
 .dashboard-card .dashboard-prayer-name {
   color: var(--dashboard-ink);
   font-size: clamp(1.28rem, 2.8vw, 1.85rem);
-  font-weight: 800;
+  font-weight: 680;
   line-height: 1.14;
   margin: 3px 0 0;
 }
@@ -410,8 +444,7 @@
   color: var(--dashboard-accent);
   border-radius: 16px;
 }
-.dashboard-card .dashboard-app-link:hover,
-.dashboard-card .dashboard-sada-mark:hover {
+.dashboard-card .dashboard-app-link:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .dashboard-app-icon {
@@ -443,8 +476,26 @@
   padding: 0;
   height: 38px;
   width: 72px;
-  border-radius: 12px;
 }
+
+.dashboard-card .dashboard-sada-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.dashboard-card .dashboard-sada-open:hover {
+  background: color-mix(in srgb, var(--dashboard-accent) 7%, transparent);
+}
+
+.dashboard-card .dashboard-sada-open:focus-visible {
+  outline: 2px solid var(--dashboard-accent);
+  outline-offset: -3px;
+}
+
 .dashboard-card .dashboard-sada-mark svg {
   width: 68px;
   height: 38px;
@@ -454,6 +505,8 @@
   gap: 4px;
 }
 .dashboard-sada-widget.sada-widget {
+  position: relative;
+  z-index: 2;
   flex: 1;
   min-height: 0;
   background: transparent;
@@ -462,7 +515,13 @@
   backdrop-filter: none;
   padding: 0;
   gap: 4px;
+  pointer-events: none;
 }
+
+.dashboard-sada-widget :is(button, .playback-slider) {
+  pointer-events: auto;
+}
+
 .dashboard-sada-widget .playback-transport {
   justify-content: center;
   gap: 5px;
@@ -557,7 +616,6 @@
 
 .dashboard-grid[data-compact] .dashboard-sada-widget {
   gap: 3px;
-  overflow: auto;
 }
 
 .dashboard-grid[data-compact] .dashboard-sada-widget .sada-details {
@@ -565,12 +623,12 @@
   line-height: 1.25;
 }
 
-.dashboard-grid[data-compact] .dashboard-sada-widget .playback-transport {
-  gap: 3px;
-}
-
 .dashboard-grid[data-compact] .dashboard-sada-widget .playback-seek {
   line-height: 1.2;
+}
+
+.dashboard-grid[data-compact] .dashboard-sada-widget .playback-transport {
+  gap: 3px;
 }
 
 .dashboard-grid[data-compact]

@@ -15,6 +15,7 @@ import { DashboardAppTile, DashboardTile } from './DashboardTile';
 import { clearDashboardLayout } from './dashboardLayout';
 import { DailyAyahTile } from './DailyAyahTile';
 import { DashboardPrayerCards } from './DashboardPrayerCards';
+import { DashboardFavourites } from './DashboardFavourites';
 import './dashboard.css';
 
 export function Dashboard() {
@@ -61,6 +62,10 @@ export function Dashboard() {
                 ayah: {
                   name: 'Quran and duas',
                   content: <DailyAyahTile date={date} />,
+                },
+                favourites: {
+                  name: 'Favourite Books',
+                  content: <DashboardFavourites />,
                 },
                 sada: {
                   name: sadaIdentity.name,
@@ -122,19 +127,21 @@ export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
   );
   return (
     <DashboardTile tone="jade">
-      <Button
-        className="dashboard-sada-mark"
-        variant="plain"
-        aria-label={sadaIdentity.name}
-        title={sadaIdentity.name}
-        onClick={onOpen}
-      >
+      <Box className="dashboard-sada-mark" aria-hidden="true">
         <sadaIdentity.icon dimensions="70px" activeColor={logoColor} />
-      </Button>
+      </Box>
       <SadaWidget
         variant="vertical"
         showIdle
         appearance={{ className: 'dashboard-sada-widget' }}
+      />
+      <Button
+        className="dashboard-sada-open"
+        variant="plain"
+        data-dashboard-drag-surface=""
+        aria-label={sadaIdentity.name}
+        title={sadaIdentity.name}
+        onClick={onOpen}
       />
     </DashboardTile>
   );
