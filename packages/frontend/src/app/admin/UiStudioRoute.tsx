@@ -103,7 +103,7 @@ const contributions = {
       variants:
         'Textured book spines, animated cover reveal and swipe navigation',
       description:
-        'Hover, focus or swipe to preview a book. Activate it to open the book.',
+        'All books stay in view. Hover, focus or swipe to preview a cover.',
       usage:
         '<FavouriteBooksCard><FavouriteBookshelf books={books} onOpen={openBook} /></FavouriteBooksCard>',
       Preview: DashboardFavouriteBooksPreview,

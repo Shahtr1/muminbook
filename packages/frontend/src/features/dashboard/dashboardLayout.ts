@@ -66,7 +66,7 @@ export const defaultLayouts: Record<DashboardColumns, Layout> = {
 };
 
 export const dragControls =
-  'button:not([data-dashboard-drag-surface]), a, input, select, textarea, [role="slider"], [data-dashboard-scroll], [data-bookshelf-scroll]';
+  'button:not([data-dashboard-drag-surface]), a, input, select, textarea, [role="slider"], [data-dashboard-scroll], [data-bookshelf-preview]';
 
 export function dashboardLayoutKey(account: string, cols: number) {
   return `muminbook:dashboard:4:${account}:${cols}`;

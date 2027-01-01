@@ -441,6 +441,24 @@ test('favourite books preview in 3D and open the Library workspace chooser', asy
   expect(edges[0].top).toBeCloseTo(edges[1].top);
   expect(edges[0].bottom).toBeCloseTo(edges[1].bottom);
 
+  await expect(shelf.getByRole('button')).toHaveCount(6);
+  const booksFit = () =>
+    shelf.evaluate((track) => {
+      const shelfBounds = track.getBoundingClientRect();
+      return [...track.querySelectorAll('button')].every((button) => {
+        const face = button.querySelector(
+          button.hasAttribute('data-featured')
+            ? '.favourite-bookshelf-cover'
+            : '.favourite-bookshelf-spine'
+        )!;
+        const bounds = face.getBoundingClientRect();
+        return (
+          bounds.left >= shelfBounds.left && bounds.right <= shelfBounds.right
+        );
+      });
+    });
+  await expect.poll(booksFit).toBe(true);
+
   if (info.project.use.hasTouch) {
     await first.locator('.favourite-bookshelf-cover').tap();
     const quranDialog = page.getByRole('dialog', {
@@ -452,24 +470,33 @@ test('favourite books preview in 3D and open the Library workspace chooser', asy
     await quranDialog.getByRole('button', { name: 'Cancel' }).tap();
     await expect(quranDialog).toBeHidden();
     await shelf.scrollIntoViewIfNeeded();
-    const box = (await shelf.boundingBox())!;
-    const x = Math.round(box.x + box.width / 2);
-    const y = Math.round(box.y + box.height / 2);
     const touch = await context.newCDPSession(page);
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x, y }],
-    });
-    for (const distance of [25, 50, 75, 100, 125, 142, 142]) {
+    const swipe = async (direction: -1 | 1) => {
+      const box = (await shelf.boundingBox())!;
+      const x = Math.round(box.x + box.width / 2);
+      const y = Math.round(box.y + box.height / 2);
       await touch.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x: x - distance, y }],
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
       });
-    }
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd',
-      touchPoints: [],
-    });
+      for (const distance of [20, 40, 65]) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x + direction * distance, y }],
+        });
+      }
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+    };
+    await swipe(-1);
+    await expect(tafsir).toHaveAttribute('data-featured', 'true');
+    await swipe(-1);
+    await expect(
+      shelf.getByRole('button', { name: 'Saheeh International' })
+    ).toHaveAttribute('data-featured', 'true');
+    await swipe(1);
     await expect(tafsir).toHaveAttribute('data-featured', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   } else {
@@ -488,6 +515,7 @@ test('favourite books preview in 3D and open the Library workspace chooser', asy
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   }
+  await expect.poll(booksFit).toBe(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(tafsir.locator('.favourite-bookshelf-volume')).toHaveCSS(
     'transition-duration',
