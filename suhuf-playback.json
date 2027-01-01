@@ -2,6 +2,193 @@
   "version": 1,
   "runs": [
     {
+      "runId": "53064496307",
+      "attempt": 1,
+      "commit": "e1d7084f6d15251733126bdf1a9787a568b8a997",
+      "measuredAt": "2027-01-01T00:52:00.800Z",
+      "status": "passed",
+      "profiles": [
+        {
+          "name": "desktop",
+          "metrics": [
+            {
+              "operation": "railSelectionFeedback",
+              "medianMs": 179,
+              "maxMs": 179,
+              "samples": 1
+            },
+            {
+              "operation": "railColdSelect",
+              "medianMs": 179,
+              "maxMs": 179,
+              "samples": 1
+            },
+            {
+              "operation": "railSelect",
+              "medianMs": 112,
+              "maxMs": 146,
+              "samples": 3
+            },
+            {
+              "operation": "railPlay",
+              "medianMs": 15,
+              "maxMs": 17,
+              "samples": 3
+            },
+            {
+              "operation": "railPause",
+              "medianMs": 33,
+              "maxMs": 37,
+              "samples": 3
+            },
+            {
+              "operation": "railNext",
+              "medianMs": 85,
+              "maxMs": 85,
+              "samples": 1
+            },
+            {
+              "operation": "railPrevious",
+              "medianMs": 114,
+              "maxMs": 114,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelectionFeedback",
+              "medianMs": 85,
+              "maxMs": 85,
+              "samples": 1
+            },
+            {
+              "operation": "maxColdSelect",
+              "medianMs": 85,
+              "maxMs": 85,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelect",
+              "medianMs": 79,
+              "maxMs": 116,
+              "samples": 3
+            },
+            {
+              "operation": "maxPlay",
+              "medianMs": 13,
+              "maxMs": 13,
+              "samples": 3
+            },
+            {
+              "operation": "maxPause",
+              "medianMs": 15,
+              "maxMs": 15,
+              "samples": 3
+            },
+            {
+              "operation": "maxNext",
+              "medianMs": 62,
+              "maxMs": 62,
+              "samples": 1
+            },
+            {
+              "operation": "maxPrevious",
+              "medianMs": 74,
+              "maxMs": 74,
+              "samples": 1
+            }
+          ]
+        },
+        {
+          "name": "mobile",
+          "metrics": [
+            {
+              "operation": "railSelectionFeedback",
+              "medianMs": 617,
+              "maxMs": 617,
+              "samples": 1
+            },
+            {
+              "operation": "railColdSelect",
+              "medianMs": 617,
+              "maxMs": 617,
+              "samples": 1
+            },
+            {
+              "operation": "railSelect",
+              "medianMs": 322,
+              "maxMs": 554,
+              "samples": 3
+            },
+            {
+              "operation": "railPlay",
+              "medianMs": 62,
+              "maxMs": 63,
+              "samples": 3
+            },
+            {
+              "operation": "railPause",
+              "medianMs": 132,
+              "maxMs": 137,
+              "samples": 3
+            },
+            {
+              "operation": "railNext",
+              "medianMs": 271,
+              "maxMs": 271,
+              "samples": 1
+            },
+            {
+              "operation": "railPrevious",
+              "medianMs": 334,
+              "maxMs": 334,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelectionFeedback",
+              "medianMs": 222,
+              "maxMs": 222,
+              "samples": 1
+            },
+            {
+              "operation": "maxColdSelect",
+              "medianMs": 222,
+              "maxMs": 222,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelect",
+              "medianMs": 206,
+              "maxMs": 234,
+              "samples": 3
+            },
+            {
+              "operation": "maxPlay",
+              "medianMs": 38,
+              "maxMs": 39,
+              "samples": 3
+            },
+            {
+              "operation": "maxPause",
+              "medianMs": 67,
+              "maxMs": 68,
+              "samples": 3
+            },
+            {
+              "operation": "maxNext",
+              "medianMs": 154,
+              "maxMs": 154,
+              "samples": 1
+            },
+            {
+              "operation": "maxPrevious",
+              "medianMs": 187,
+              "maxMs": 187,
+              "samples": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
       "runId": "52306837299",
       "attempt": 1,
       "commit": "caf586ac5a645b057d49532c0eb57f805df7914d",
