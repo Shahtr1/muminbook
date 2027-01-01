@@ -68,7 +68,7 @@ it('leaves the new account unchanged if an old save and its queued successor fin
   await waitFor(() => expect(patch).toHaveBeenCalledOnce());
   const otherAccount = {
     _id: 'other',
-    appsDashboard: { view: 'list', sort: 'default' },
+    appsDashboard: { view: 'large', sort: 'default' },
   };
   act(() => client.setQueryData(key, otherAccount));
   await act(async () => first.resolve({ view: 'compact', sort: 'default' }));

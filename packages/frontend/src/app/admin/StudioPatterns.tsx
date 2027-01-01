@@ -7,9 +7,10 @@ import {
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
 import { Button, Flex, Grid, Stack, Text, chakra } from '@chakra-ui/react';
-import { appDashboardViews, type AppsDashboardConfig } from '@muminbook/core';
+import { defaultAppsDashboard } from '@muminbook/core';
+import { FeatureCatalogToolbar } from '../FeatureCatalogToolbar';
 import { AppTile } from '@/features/apps/AppTile';
-import { appsCatalog } from '@/features/apps/appsCatalog';
+import { findApps } from '@/features/apps/appsCatalog';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
@@ -192,40 +193,35 @@ export function DashboardSadaPreview() {
 }
 
 export function AppsSelectorTilePreview() {
-  const [view, setView] = useState<AppsDashboardConfig['view']>('large');
+  const [query, setQuery] = useState('');
+  const [config, setConfig] = useState(defaultAppsDashboard);
   const [opened, setOpened] = useState<string>();
+  const apps = findApps(query, config.sort);
   return (
     <Stack gap={3}>
-      <Flex gap={2}>
-        {appDashboardViews.map((value) => (
-          <Button
-            size="sm"
-            key={value}
-            aria-pressed={view === value}
-            onClick={() => setView(value)}
-            variant={view === value ? 'solid' : 'outline'}
-          >
-            {value}
-          </Button>
-        ))}
-      </Flex>
-      <Grid
-        templateColumns={
-          view === 'list'
-            ? '1fr'
-            : 'repeat(auto-fit, minmax(min(205px, 100%), 1fr))'
+      <FeatureCatalogToolbar
+        catalog="Apps"
+        query={query}
+        onQueryChange={setQuery}
+        config={config}
+        onConfigChange={(patch) =>
+          setConfig((current) => ({ ...current, ...patch }))
         }
+      />
+      <Grid
+        templateColumns="repeat(auto-fit, minmax(min(205px, 100%), 1fr))"
         gap={3}
       >
-        {appsCatalog.map((app) => (
+        {apps.map((app) => (
           <AppTile
             key={app.id}
             app={app}
-            view={view}
+            view={config.view}
             onOpen={() => setOpened(app.name)}
           />
         ))}
       </Grid>
+      {apps.length === 0 && <Text>No apps match your search.</Text>}
       {opened && <Text role="status">Opened the sample {opened} window.</Text>}
     </Stack>
   );

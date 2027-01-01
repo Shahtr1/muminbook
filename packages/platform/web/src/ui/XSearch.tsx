@@ -54,6 +54,7 @@ interface SearchProps {
   showIcon?: boolean;
   showClearButton?: boolean;
   closeOnMobile?: boolean;
+  onClose?: () => void;
   clearOnBlur?: boolean;
   dropdownContent?: ReactNode;
   inputTestId?: string;
@@ -86,6 +87,7 @@ export const XSearch = ({
   showIcon = true,
   showClearButton = true,
   closeOnMobile = false,
+  onClose,
   clearOnBlur = false,
   dropdownContent,
   inputTestId,
@@ -112,6 +114,7 @@ export const XSearch = ({
   const shouldShowClearButton =
     showClearButton && normalizedSearchValue.length > 0;
   const shouldShowMobileClose = closeOnMobile && isFocused;
+  const shouldShowClose = Boolean(onClose) || shouldShowMobileClose;
   const clearButtonSize = size === 'xs' ? 'xs' : 'sm';
   const clearIconSize = size === 'xs' ? 2 : 2.5;
   const showShortcut =
@@ -199,6 +202,7 @@ export const XSearch = ({
     clearSearch();
     onFocusChange?.(false);
     searchInputRef.current?.blur();
+    onClose?.();
   };
 
   const handleInputKeyDown = (e) => {
@@ -294,7 +298,7 @@ export const XSearch = ({
         height={height}
         paddingInlineStart={showIcon ? (size === 'xs' ? 7 : 10) : undefined}
         paddingInlineEnd={
-          shouldShowClearButton || shouldShowMobileClose
+          shouldShowClearButton || shouldShowClose
             ? size === 'xs'
               ? 7
               : 10
@@ -303,7 +307,7 @@ export const XSearch = ({
               : undefined
         }
       />
-      {shouldShowClearButton && (
+      {shouldShowClearButton && !onClose && (
         <InputRightElement
           height="100%"
           pr={1}
@@ -327,13 +331,13 @@ export const XSearch = ({
           </IconButton>
         </InputRightElement>
       )}
-      {shouldShowMobileClose && (
+      {shouldShowClose && (
         <InputRightElement
           height="100%"
           pr={1}
           pointerEvents="auto"
           w={size === 'xs' ? 7 : undefined}
-          display={{ base: 'flex', md: 'none' }}
+          display={onClose ? 'flex' : { base: 'flex', md: 'none' }}
         >
           <IconButton
             aria-label="Close search"

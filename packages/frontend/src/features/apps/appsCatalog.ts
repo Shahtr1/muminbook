@@ -1,5 +1,6 @@
 import { sadaIdentity, sadaWindowAppearance } from '@muminbook/sada';
 import { suhufIdentity, suhufColors } from '@muminbook/suhuf';
+import { createNameSearch, type AppsDashboardConfig } from '@muminbook/core';
 
 export const appsCatalog = [
   {
@@ -49,3 +50,21 @@ export const appsCatalog = [
 ] as const;
 
 export type AppCatalogEntry = (typeof appsCatalog)[number];
+
+export function findApps(query: string, sort: AppsDashboardConfig['sort']) {
+  const apps = createNameSearch(query).filter(appsCatalog, (app) => [
+    app.name,
+    app.category,
+    app.description,
+    ...app.features,
+    ...app.searchTerms,
+  ]);
+  if (sort !== 'default') {
+    apps.sort((a, b) =>
+      sort === 'name-asc'
+        ? a.name.localeCompare(b.name)
+        : b.name.localeCompare(a.name)
+    );
+  }
+  return apps;
+}

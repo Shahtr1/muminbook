@@ -1148,9 +1148,9 @@ for (const mode of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: mode });
     });
 
-    test('Games opens from Features and renders its controller SVG', async ({
+    test('Games opens from Features with a responsive catalog toolbar', async ({
       page,
-    }) => {
+    }, info) => {
       await mockAccount(page, {
         '/books': [],
         '/windows/sada': { open: false },
@@ -1178,6 +1178,72 @@ for (const mode of ['light', 'dark'] as const) {
             .evaluate((mark) => (mark as SVGUseElement).getBBox().width)
         )
         .toBeGreaterThan(60);
+      const view = games.getByRole('group', { name: 'Game view' });
+      await expect(view.getByRole('button')).toHaveCount(2);
+      const compact = view.getByRole('button', { name: 'Compact tiles' });
+      await compact.click();
+      await expect(compact).toHaveAttribute('aria-pressed', 'true');
+
+      const sort = games.getByRole('button', { name: 'Sort games' });
+      await expect(sort).toHaveText('');
+      await sort.press('ArrowDown');
+      const sortMenu = page.getByRole('menu', { name: 'Sort games' });
+      await expect(sortMenu.getByRole('menuitemradio')).toHaveText([
+        'Default order',
+        'Name A–Z',
+        'Name Z–A',
+      ]);
+      await reviewScreenshot(page, `games-sort-${mode}.png`);
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await expect(sort).toBeFocused();
+      await expect(sort).toHaveCSS('outline-style', 'solid');
+      await sort.click();
+      const descending = sortMenu.getByRole('menuitemradio', {
+        name: 'Name Z–A',
+      });
+      await expect(descending).toHaveAttribute('aria-checked', 'true');
+      await sortMenu
+        .getByRole('menuitemradio', { name: 'Default order' })
+        .click();
+      await expect(sort).toBeFocused();
+      await expect(sort).toHaveCSS('outline-style', 'none');
+
+      const search = games.getByRole('textbox', { name: 'Search games' });
+      const toolbar = games.getByRole('group', { name: 'Games controls' });
+      if (info.project.name === 'desktop') {
+        await expect(search).toBeVisible();
+        // Use a narrow content pane while the desktop sidebar is still present.
+        await page.setViewportSize({ width: 640, height: 850 });
+        await page.getByRole('button', { name: 'Expand sidebar' }).click();
+      }
+      const searchButton = toolbar.getByRole('button', {
+        name: 'Search games',
+      });
+      await expect(searchButton).toBeVisible();
+      await expect(search).toHaveCount(0);
+      for (const control of [searchButton, view, sort]) {
+        const bounds = (await control.boundingBox())!;
+        const row = (await toolbar.boundingBox())!;
+        expect(bounds.y + bounds.height - row.y).toBeLessThanOrEqual(44);
+      }
+      await searchButton.click();
+      await expect(search).toBeFocused();
+      await expect(view).toHaveCount(0);
+      await expect(sort).toHaveCount(0);
+      expect((await search.boundingBox())!.width).toBeCloseTo(
+        (await toolbar.boundingBox())!.width,
+        0
+      );
+      await search.fill('alphabet');
+      await expect(
+        games.getByText('No games match your search.')
+      ).toBeVisible();
+      if (info.project.use.hasTouch)
+        await toolbar.getByRole('button', { name: 'Close search' }).tap();
+      else await search.press('Escape');
+      await expect(searchButton).toBeFocused();
+      await expect(games.getByText('No games available yet.')).toBeVisible();
       await reviewScreenshot(page, `games-${mode}.png`);
     });
 
@@ -1229,6 +1295,9 @@ for (const mode of ['light', 'dark'] as const) {
       const apps = page.getByRole('region', { name: 'Available apps' });
       const suhuf = apps.getByRole('button', { name: 'Open Suhuf' });
       const sada = apps.getByRole('button', { name: 'Open Sada' });
+      await expect(
+        page.getByRole('group', { name: 'App view' }).getByRole('button')
+      ).toHaveCount(2);
       await expect(suhuf).toBeVisible();
       await expect(sada).toBeVisible();
       await expect(apps).toHaveAttribute('data-apps-view', 'large');
@@ -1300,6 +1369,10 @@ for (const mode of ['light', 'dark'] as const) {
         })
         .toBeLessThan(1);
       await page.setViewportSize(originalViewport);
+      const searchButton = controls.getByRole('button', {
+        name: 'Search apps',
+      });
+      if (testInfo.project.use.hasTouch) await searchButton.tap();
       await search.fill('  PLAYLISTS  ');
       await expect(sada).toBeVisible();
       await expect(suhuf).toHaveCount(0);
@@ -1309,6 +1382,8 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Show all apps', exact: true })
         .click();
       await expect(apps.getByRole('button')).toHaveCount(2);
+      if (testInfo.project.use.hasTouch)
+        await controls.getByRole('button', { name: 'Close search' }).tap();
       await page.getByRole('button', { name: 'Compact tiles' }).click();
       await expect(apps).toHaveAttribute('data-apps-view', 'compact');
       await expect.poll(() => user.appsDashboard?.view).toBe('compact');
@@ -1318,27 +1393,28 @@ for (const mode of ['light', 'dark'] as const) {
           (element) => element.scrollWidth <= element.clientWidth + 1
         )
       ).toBe(true);
-      await page.getByRole('button', { name: 'List view' }).click();
-      await page
-        .getByRole('combobox', { name: 'Sort apps' })
-        .selectOption('name-asc');
+      const sort = page.getByRole('button', { name: 'Sort apps' });
+      await sort.click();
+      await page.getByRole('menuitemradio', { name: 'Name A–Z' }).click();
       await expect
         .poll(() => user.appsDashboard)
-        .toEqual({ view: 'list', sort: 'name-asc' });
+        .toEqual({ view: 'compact', sort: 'name-asc' });
       await expect(apps.getByRole('button').first()).toHaveAttribute(
         'aria-label',
         'Open Sada'
       );
       await page.reload();
-      await expect(apps).toHaveAttribute('data-apps-view', 'list');
+      await expect(apps).toHaveAttribute('data-apps-view', 'compact');
       expect(
         await apps.evaluate(
           (element) => element.scrollWidth <= element.clientWidth + 1
         )
       ).toBe(true);
+      await sort.click();
       await expect(
-        page.getByRole('combobox', { name: 'Sort apps' })
-      ).toHaveValue('name-asc');
+        page.getByRole('menuitemradio', { name: 'Name A–Z' })
+      ).toHaveAttribute('aria-checked', 'true');
+      await page.keyboard.press('Escape');
       await expect(apps.getByRole('button').first()).toHaveAttribute(
         'aria-label',
         'Open Sada'
@@ -1348,9 +1424,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByText('Could not save the Apps view. Try again.')
       ).toBeVisible();
-      await expect(apps).toHaveAttribute('data-apps-view', 'list');
+      await expect(apps).toHaveAttribute('data-apps-view', 'compact');
       await expect(apps.getByRole('button')).toHaveCount(2);
-      expect(saveRequests).toBe(4);
+      expect(saveRequests).toBe(3);
     });
 
     test('Features sidebar stays fixed while Apps content scrolls', async ({
@@ -1358,7 +1434,7 @@ for (const mode of ['light', 'dark'] as const) {
     }, info) => {
       await page.setViewportSize({
         width: info.project.name === 'desktop' ? 1440 : 390,
-        height: 600,
+        height: 450,
       });
       await mockAccount(page, {
         '/user': {
@@ -1366,7 +1442,7 @@ for (const mode of ['light', 'dark'] as const) {
           firstname: 'Study',
           lastname: 'Reader',
           roles: ['user'],
-          appsDashboard: { view: 'list', sort: 'default' },
+          appsDashboard: { view: 'large', sort: 'default' },
         },
         '/windows': [
           {

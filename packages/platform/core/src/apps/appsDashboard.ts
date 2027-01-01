@@ -1,4 +1,4 @@
-export const appDashboardViews = ['large', 'compact', 'list'] as const;
+export const appDashboardViews = ['large', 'compact'] as const;
 export const appDashboardSortOrders = [
   'default',
   'name-asc',

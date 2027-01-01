@@ -163,8 +163,9 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     });
     await patch({ view: 'wrong' });
     expect(next).toHaveBeenCalledWith(expect.any(Error));
-    await patch({ view: 'list', owner: other._id });
-    expect(next).toHaveBeenCalledTimes(2);
+    await patch({ view: 'list' });
+    await patch({ view: 'large', owner: other._id });
+    expect(next).toHaveBeenCalledTimes(3);
     expect(
       (await UserModel.findById(account._id).lean())?.appsDashboard
     ).toEqual({ view: 'compact', sort: 'name-desc' });

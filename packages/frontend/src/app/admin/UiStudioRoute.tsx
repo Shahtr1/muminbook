@@ -138,8 +138,9 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Apps selector tile',
-      variants: 'Large · Compact · List',
-      description: 'Launch an app using its own colors and registered icon.',
+      variants: 'Large and compact tiles · Responsive search · Sort menu',
+      description:
+        'Search, sort, and switch views using the toolbar shared by Apps and Games.',
       usage: '<AppTile app={app} view={view} onOpen={open} />',
       Preview: AppsSelectorTilePreview,
     },

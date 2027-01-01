@@ -27,7 +27,6 @@ export function AppTile({
   const [accent] = useToken('colors', app.accent[colorMode]);
   const frame = app.frame[colorMode];
   const compact = view === 'compact';
-  const list = view === 'list';
   const gradient = `radial-gradient(ellipse at 85% 5%, color-mix(in srgb, ${accent} 32%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, ${accent} 17%, ${frame}), ${frame} 60%, color-mix(in srgb, ${accent} 24%, ${frame}))`;
   return (
     <chakra.button
@@ -36,7 +35,7 @@ export function AppTile({
       onClick={onOpen}
       textAlign="start"
       display="flex"
-      flexDirection={list ? { base: 'column', md: 'row' } : 'column'}
+      flexDirection="column"
       minW={0}
       w="full"
       h="full"
@@ -61,14 +60,8 @@ export function AppTile({
       <Flex
         as="span"
         flexShrink={0}
-        w={list ? { base: 'full', md: '36%' } : 'full'}
-        minH={
-          compact
-            ? '108px'
-            : list
-              ? { base: '130px', md: '200px' }
-              : { base: '152px', md: '210px' }
-        }
+        w="full"
+        minH={compact ? '108px' : { base: '152px', md: '210px' }}
         bgImage={gradient}
         align="center"
         justify="center"
@@ -150,7 +143,7 @@ export function AppTile({
             <Stack
               as="span"
               gap={2}
-              mt={view === 'large' ? 'auto' : undefined}
+              mt="auto"
               pt={2}
               borderTop="1px solid"
               borderColor={border.subtle}

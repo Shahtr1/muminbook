@@ -1,9 +1,14 @@
 import { Box, EmptyState, Heading, Stack } from '@chakra-ui/react';
+import { defaultAppsDashboard } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useState } from 'react';
+import { FeatureCatalogToolbar } from '@/app/FeatureCatalogToolbar';
 import { GamesIcon } from './icons/GamesIcon';
 
 export function GamesDashboard() {
   const { border, icon, surface, text } = useSemanticColors();
+  const [query, setQuery] = useState('');
+  const [config, setConfig] = useState(defaultAppsDashboard);
 
   return (
     <Box
@@ -21,6 +26,15 @@ export function GamesDashboard() {
         >
           Games
         </Heading>
+        <FeatureCatalogToolbar
+          catalog="Games"
+          query={query}
+          onQueryChange={setQuery}
+          config={config}
+          onConfigChange={(patch) =>
+            setConfig((current) => ({ ...current, ...patch }))
+          }
+        />
         <EmptyState.Root
           bg={surface.content}
           borderColor={border.subtle}
@@ -32,7 +46,9 @@ export function GamesDashboard() {
               <GamesIcon dimensions="40px" activeColor={icon.active} />
             </EmptyState.Indicator>
             <EmptyState.Title as="p" color={text.secondary}>
-              No games available yet.
+              {query.trim()
+                ? 'No games match your search.'
+                : 'No games available yet.'}
             </EmptyState.Title>
           </EmptyState.Content>
         </EmptyState.Root>
