@@ -10,6 +10,7 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { AppsIcon } from '@/app/icons/AppsIcon';
+import { GamesIcon } from '@/features/games/icons/GamesIcon';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
@@ -54,6 +55,7 @@ const contributions = {
       searchTerms: 'logo app loader',
     },
     { name: 'Apps', app: AppsIcon, searchTerms: 'app selector launcher grid' },
+    { name: 'Games', app: GamesIcon, searchTerms: 'gamepad controller' },
     {
       name: 'Prayer lantern',
       app: PrayerLantern,
