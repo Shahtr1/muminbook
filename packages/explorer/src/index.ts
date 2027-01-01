@@ -3,6 +3,7 @@ export { useBookFavourites } from './hooks/useBookFavourites';
 export {
   getBookCover,
   getBookCoverThumbnail,
+  getBookSpine,
   preloadBookCovers,
 } from './pages/bookCovers';
 export { LibraryLayout } from './pages/LibraryLayout';

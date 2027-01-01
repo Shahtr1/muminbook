@@ -100,7 +100,8 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Dashboard favourite books',
-      variants: '3D cover reveal and swipeable shelf',
+      variants:
+        'Textured book spines, animated cover reveal and swipe navigation',
       description:
         'Hover, focus or swipe to preview a book. Activate it to open the book.',
       usage:

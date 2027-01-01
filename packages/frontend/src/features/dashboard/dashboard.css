@@ -2,16 +2,35 @@
   font-family: Geist;
   src: url('./fonts/geist-latin.woff2') format('woff2');
   font-style: normal;
-  font-weight: 650 800;
+  font-weight: 100 900;
   font-display: swap;
 }
 
+.dashboard-page,
+.dashboard-dialog,
+.dashboard-card,
+.dashboard-greeting {
+  font-family: Geist, 'Nunito Sans', sans-serif;
+}
+
 .dashboard-greeting .dashboard-welcome,
-.dashboard-card .dashboard-card-title:not(.dashboard-shelf-title),
+.dashboard-card .dashboard-card-title,
+.dashboard-dialog .dashboard-dialog-heading > * {
+  font-family: 'QuattrocentoRegular', Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
 .dashboard-card .dashboard-prayer-name,
 .dashboard-sada-widget .sada-details > strong {
-  font-family: Geist, 'Nunito Sans', sans-serif;
-  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.dashboard-date,
+.dashboard-prayer-time,
+.dashboard-qibla-status,
+.dashboard-sada-widget .playback-seek {
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-page {
@@ -91,7 +110,7 @@
   margin-block: 7px 4px;
   font-size: clamp(1.55rem, 3.5vw, 2.65rem);
   line-height: 1.12;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 .dashboard-greeting .dashboard-peace {
@@ -232,7 +251,6 @@
   flex: 0 0 auto;
   color: var(--dashboard-ink);
   font-size: clamp(1rem, 2vw, 1.36rem);
-  font-weight: 750;
   line-height: 1.16;
   padding-right: 26px;
 }
@@ -255,7 +273,7 @@
 .dashboard-card .dashboard-prayer-name {
   color: var(--dashboard-ink);
   font-size: clamp(1.28rem, 2.8vw, 1.85rem);
-  font-weight: 800;
+  font-weight: 680;
   line-height: 1.14;
   margin: 3px 0 0;
 }

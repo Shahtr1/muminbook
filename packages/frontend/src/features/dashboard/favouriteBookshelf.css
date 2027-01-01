@@ -1,27 +1,7 @@
-.dashboard-card .dashboard-shelf-title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 2vw, 18px);
-  padding-inline: 28px;
-  font:
-    600 clamp(1rem, 2.3vw, 1.35rem) / 1.2 Georgia,
-    serif;
-  text-align: center;
-}
-
-.dashboard-shelf-title::before,
-.dashboard-shelf-title::after {
-  width: clamp(12px, 8%, 54px);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.35;
-  content: '';
-}
-
 .favourite-bookshelf {
   --shelf-slot: 47px;
-  --book-depth: 36px;
+  --book-depth: 30px;
+  --shelf-turn: 420ms cubic-bezier(0.22, 0.68, 0.2, 1);
   --book-width: 128px;
   --book-reveal: calc(var(--book-width) - var(--book-depth));
   container-type: inline-size;
@@ -50,19 +30,6 @@
   --turn: 90deg;
   --resting-offset: var(--book-depth);
   --spine-binding: var(--book-color, #294437);
-  --spine-foil: #d2b577;
-  --spine-ink: #fff0c9;
-  --spine-title-shadow: #0009;
-  --spine-tooling: color-mix(in srgb, var(--spine-foil) 58%, transparent);
-  --spine-tool-spacing: 5px;
-  --spine-rules: linear-gradient(
-    to bottom,
-    transparent 8%,
-    var(--spine-foil) 8% 8.5%,
-    transparent 8.5% 91.5%,
-    var(--spine-foil) 91.5% 92%,
-    transparent 92%
-  );
   position: relative;
   display: block;
   flex: 0 0 var(--shelf-slot);
@@ -76,7 +43,7 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform var(--shelf-turn);
 }
 
 .favourite-bookshelf-book[data-after-featured] {
@@ -87,65 +54,6 @@
   --turn: 8deg;
   --resting-offset: 0px;
   z-index: 1;
-}
-
-.favourite-bookshelf-book[data-cover='quran-cover.jpg'] {
-  --spine-binding: #152b23;
-  --spine-foil: #b29e63;
-  --spine-tool-spacing: 4px;
-}
-
-.favourite-bookshelf-book[data-cover='ibn-kathir-cover.png'] {
-  --spine-binding: #e3d7c4;
-  --spine-foil: #967120;
-  --spine-ink: #13486b;
-  --spine-title-shadow: #ffffff8c;
-  --spine-tool-spacing: 6px;
-  --spine-rules: linear-gradient(
-    to bottom,
-    #eee8dd 0 69%,
-    #af8c1c 69% 82%,
-    transparent 82%
-  );
-}
-
-.favourite-bookshelf-book[data-cover='sahih-int-cover.jpg'] {
-  --spine-binding: #192d4c;
-  --spine-foil: #d4b770;
-}
-
-.favourite-bookshelf-book[data-cover='sahih-bukhari-cover.jpg'] {
-  --spine-binding: #20332a;
-  --spine-foil: #c7a055;
-  --spine-tool-spacing: 4px;
-  --spine-rules: linear-gradient(
-    to bottom,
-    transparent 23%,
-    var(--spine-foil) 23% 24%,
-    #421e19 24% 76%,
-    var(--spine-foil) 76% 77%,
-    transparent 77%
-  );
-}
-
-.favourite-bookshelf-book[data-cover='sahih-muslim-cover.jpg'] {
-  --spine-binding: #233f2e;
-  --spine-foil: #d0a650;
-  --spine-tool-spacing: 3.5px;
-  --spine-rules: linear-gradient(
-    to bottom,
-    transparent 77%,
-    var(--spine-foil) 77% 78%,
-    #68322a 78% 88%,
-    var(--spine-foil) 88% 89%,
-    transparent 89%
-  );
-}
-
-.favourite-bookshelf-book[data-cover='jami-al-tirmidhi-cover.jpg'] {
-  --spine-binding: #9b491b;
-  --spine-foil: #edbd72;
-  --spine-tool-spacing: 5.5px;
 }
 
 .favourite-bookshelf-book::before {
@@ -160,8 +68,8 @@
   pointer-events: none;
   content: '';
   transition:
-    transform 320ms ease,
-    opacity 320ms ease;
+    transform var(--shelf-turn),
+    opacity var(--shelf-turn);
 }
 
 .favourite-bookshelf-book[data-featured]::before {
@@ -191,7 +99,7 @@
   transform: translateX(var(--resting-offset)) rotateY(var(--turn));
   transform-origin: 0 50%;
   transform-style: preserve-3d;
-  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform var(--shelf-turn);
 }
 
 .favourite-bookshelf-spine,
@@ -205,72 +113,24 @@
 .favourite-bookshelf-spine {
   display: grid;
   width: var(--book-depth);
-  border: 1px solid color-mix(in srgb, var(--spine-binding), #000 38%);
+  place-items: center;
   border-radius: 2px 0 0 2px;
-  padding: 21px 4px;
   overflow: hidden;
-  background:
-    linear-gradient(90deg, #0007, #ffffff22 24%, #ffffff06 49%, #0006),
-    var(--spine-rules), var(--spine-binding);
-  box-shadow:
-    inset 0 1px #ffffff23,
-    inset 0 -1px #0004,
-    1px 3px 6px #0006;
+  background: var(--spine-binding);
+  box-shadow: 1px 3px 6px #0005;
   /* Start at the back board so the spine meets the front board at z = 0. */
   transform: translateZ(calc(-1 * var(--book-depth))) rotateY(-90deg);
   transform-origin: left;
 }
 
 .favourite-bookshelf-spine-title {
-  display: grid;
-  min-width: 0;
-  min-height: 0;
-  place-content: center;
-  color: var(--spine-ink);
-  font:
-    600 0.67rem / 1.08 Georgia,
-    serif;
-  text-align: center;
-  text-shadow: 0 1px 1px var(--spine-title-shadow);
-  overflow-wrap: anywhere;
+  max-height: 90%;
   writing-mode: vertical-rl;
-  transition: opacity 130ms ease-in;
-}
-
-.favourite-bookshelf-book[data-featured] .favourite-bookshelf-spine-title {
-  opacity: 0;
-}
-
-.favourite-bookshelf-book[data-cover='ibn-kathir-cover.png']
-  .favourite-bookshelf-spine-title {
-  font-family: Geist, 'Nunito Sans', sans-serif;
-  font-weight: 750;
-}
-
-.favourite-bookshelf-spine::before,
-.favourite-bookshelf-spine::after {
-  position: absolute;
-  inset: 10px 4px auto;
-  height: 5px;
-  border-block: 1px solid var(--spine-tooling);
-  background:
-    repeating-linear-gradient(
-      45deg,
-      transparent 0 2px,
-      var(--spine-tooling) 2px 2.6px,
-      transparent 2.6px var(--spine-tool-spacing)
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      transparent 0 2px,
-      var(--spine-tooling) 2px 2.6px,
-      transparent 2.6px var(--spine-tool-spacing)
-    );
-  content: '';
-}
-
-.favourite-bookshelf-spine::after {
-  inset: auto 4px 10px;
+  font:
+    600 0.7rem / 1.2 Georgia,
+    serif;
+  color: #fff0c9;
+  text-align: center;
 }
 
 .favourite-bookshelf-cover {
@@ -295,14 +155,17 @@
   inset: 0;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--spine-binding), #000 25%),
-    #fff2 3%,
-    transparent 8%
+    #0004,
+    transparent 1.8%,
+    #0003 3.2%,
+    #fff2 4.2%,
+    transparent 6%
   );
   pointer-events: none;
   content: '';
 }
 
+.favourite-bookshelf-spine img,
 .favourite-bookshelf-cover img {
   position: absolute;
   inset: 0;
@@ -324,7 +187,7 @@
   .favourite-bookshelf-scroll {
     --shelf-slot: 142px;
     --book-width: 111px;
-    --book-depth: 31px;
+    --book-depth: 26px;
     scroll-snap-type: x mandatory;
   }
 
@@ -362,8 +225,7 @@
 @media (prefers-reduced-motion: reduce) {
   .favourite-bookshelf-book,
   .favourite-bookshelf-book::before,
-  .favourite-bookshelf-volume,
-  .favourite-bookshelf-spine-title {
+  .favourite-bookshelf-volume {
     transition: none;
   }
 }

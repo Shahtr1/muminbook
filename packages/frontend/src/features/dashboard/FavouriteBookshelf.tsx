@@ -1,4 +1,4 @@
-import { getBookCoverThumbnail } from '@muminbook/explorer';
+import { getBookCoverThumbnail, getBookSpine } from '@muminbook/explorer';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import './favouriteBookshelf.css';
@@ -63,6 +63,7 @@ export function FavouriteBookshelf({
         <div className="favourite-bookshelf-track">
           {books.map(({ uuid, label, image, coverColor }, index) => {
             const cover = image && getBookCoverThumbnail(image);
+            const spine = image && getBookSpine(image);
             return (
               <button
                 type="button"
@@ -99,9 +100,19 @@ export function FavouriteBookshelf({
               >
                 <span className="favourite-bookshelf-volume" aria-hidden="true">
                   <span className="favourite-bookshelf-spine">
-                    <span className="favourite-bookshelf-spine-title">
-                      {label}
-                    </span>
+                    {spine ? (
+                      <img
+                        src={spine}
+                        alt=""
+                        decoding="async"
+                        loading="lazy"
+                        draggable={false}
+                      />
+                    ) : (
+                      <span className="favourite-bookshelf-spine-title">
+                        {label}
+                      </span>
+                    )}
                   </span>
                   <span className="favourite-bookshelf-cover">
                     <span>{label}</span>

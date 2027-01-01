@@ -21,3 +21,10 @@
   src: url('./fonts/Quattrocento/Quattrocento-Regular.ttf') format('truetype');
   font-display: swap;
 }
+
+@font-face {
+  font-family: 'QuattrocentoRegular';
+  src: url('./fonts/Quattrocento/Quattrocento-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}

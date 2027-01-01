@@ -49,7 +49,7 @@ export function DashboardFavourites() {
 export function FavouriteBooksCard({ children }: { children: ReactNode }) {
   return (
     <DashboardTile tone="olive">
-      <Heading as="h2" className="dashboard-card-title dashboard-shelf-title">
+      <Heading as="h2" className="dashboard-card-title">
         Favourite Books
       </Heading>
       <Box

@@ -136,8 +136,12 @@ for (const mode of ['light', 'dark'] as const) {
     });
     const main = page.getByRole('main');
     await expect(greeting).toBeVisible();
-    await expect(greeting).toHaveCSS('font-family', /Geist/u);
-    await page.evaluate(() => document.fonts.load('750 28px Geist'));
+    await expect(greeting).toHaveCSS('font-family', /Quattrocento/u);
+    await expect(main.locator('.dashboard-date')).toHaveCSS(
+      'font-family',
+      /Geist/u
+    );
+    await page.evaluate(() => document.fonts.ready);
     await expect(main.locator('.dashboard-greeting')).toHaveCSS(
       'background-image',
       /radial-gradient.*linear-gradient/
@@ -218,6 +222,19 @@ for (const mode of ['light', 'dark'] as const) {
       );
     const shelf = main.locator('[data-dashboard-card="favourites"]');
     const quran = main.locator('[data-dashboard-card="ayah"]');
+    const shelfHeading = shelf.getByRole('heading', {
+      name: 'Favourite Books',
+    });
+    const quranHeading = quran.getByRole('heading', { name: 'Quran & Duas' });
+    const headingStart = (heading: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      return range.getBoundingClientRect().left;
+    };
+    expect(await shelfHeading.evaluate(headingStart)).toBeCloseTo(
+      await quranHeading.evaluate(headingStart),
+      0
+    );
     await expect(
       shelf.getByRole('button', { name: 'The Holy Quran' })
     ).toHaveAttribute('data-featured', 'true');
@@ -392,22 +409,25 @@ test('favourite books preview in 3D and open the Library workspace chooser', asy
   const tafsir = shelf.getByRole('button', { name: 'Ibn Kathir — Abridged' });
   await shelf.scrollIntoViewIfNeeded();
   await expect(first).toHaveAttribute('data-featured', 'true');
-  await expect(tafsir.locator('.favourite-bookshelf-spine')).toHaveText(
-    'Ibn Kathir — Abridged'
-  );
   await expect(tafsir.locator('.favourite-bookshelf-cover')).toHaveCSS(
     'box-shadow',
     /rgba/
   );
-  const spine = tafsir.locator('.favourite-bookshelf-spine');
-  await expect(spine).toHaveCSS('--spine-binding', '#e3d7c4');
+  const spine = tafsir.locator('.favourite-bookshelf-spine img');
+  await expect(spine).toHaveAttribute(
+    'src',
+    /book-spines\/ibn-kathir-cover\.webp/u
+  );
   await expect
     .poll(() =>
       spine.evaluate(
-        (element) => getComputedStyle(element, '::after').backgroundImage
+        (image: HTMLImageElement) =>
+          image.complete &&
+          image.naturalWidth > 0 &&
+          image.naturalHeight > image.naturalWidth
       )
     )
-    .toContain('repeating-linear-gradient');
+    .toBe(true);
   const edges = await first.evaluate((element) =>
     ['.favourite-bookshelf-spine', '.favourite-bookshelf-cover'].map(
       (selector) => {
