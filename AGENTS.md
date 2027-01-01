@@ -20,6 +20,20 @@ Follow Shariah across the entire Muminbook website, including its content, featu
 
 If a requested addition conflicts with Shariah or this policy, tell the requester what conflicts and do not implement that addition.
 
+# Games product design
+
+Build original Islamic games for children, teens, adults, and families. Put Games alongside Family Tree and Apps in Features. Let players browse by Islamic topic, suggested age, difficulty, and play mode. Use age ranges as guidance and make each game easy to open on web and Android.
+
+Give every game its own launch destination, window, name, and registered icon. Follow the Suhuf and Sada window app contracts. The foreground game owns the appearance of the entire visible Muminbook shell, including the header, the full tab bar and its inactive tabs, navigation, menus, popovers, form fields, icons, tooltips, dialogs, loading states, and interaction states. Keep each tab's own app icon and title. Reuse the shell's behavior and shared controls while giving each game a distinct palette, typography, artwork, and motion. Support light and dark modes and register reusable game UI in UI Studio.
+
+Use polished, purposeful animations for moves, selections, feedback, and transitions. Keep play responsive during animation. Respect reduced-motion preferences and make game state and feedback clear with motion and audio disabled. Keep Games entirely music-free, including soundtracks, musical feedback, menus, previews, trailers, widgets, and embedded or third-party media. Follow the site-wide image policy and use names and references to teach about prophets.
+
+Give each game a separately pinnable, icon-only Android home-screen widget. Reuse the game's registered icon and give the widget an accessible name. A tap opens that exact game through Muminbook's Android navigation. Use one configurable widget implementation so players can pin several different games. Preserve unfinished rounds when the game supports resuming. Label multiplayer modes so players can tell whether they share a device or join a private room from Android or a browser.
+
+Follow the Salafi approach to Islamic learning, using the Quran and authentic Sunnah as understood by the Salaf. Use [Shaykh Assim Al-Hakeem's official material](https://www.assimalhakeem.net/) as the preferred contemporary reference for religious explanations. Identify scholarly interpretation and attribute the teaching position used when scholars differ. Have a qualified reviewer verify the answer, explanation, and evidence before publishing religious content. Preserve exact Quran and hadith quotations and record the source, edition, ayah or hadith reference, and hadith grading with attribution where applicable. Show the evidence in the game and link to its source when available.
+
+Reuse Muminbook's existing Quran, hadith, and Family Tree APIs through their public integration boundaries. Use only verified relationships and accounts for scored clues. Treat an API record as a reference to review before using it as an answer. Keep source text intact and use private, untimed practice for Quran memorization.
+
 # Suhuf product design
 
 Build Suhuf for people growing in their understanding of Islam, from everyday readers to students, teachers, and scholars. Support a study workflow that starts with reading and grows into comparing sources, preparing questions for a teacher, teaching, and writing work with verifiable citations. Help users distinguish the text of a source, a scholar's interpretation, and their own reflections.
