@@ -3,12 +3,18 @@ import { defaultAppsDashboard } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState } from 'react';
 import { FeatureCatalogToolbar } from '@/app/FeatureCatalogToolbar';
+import { GameAgeFilters, type GameAge } from './components/GameAgeFilters';
 import { GamesIcon } from './icons/GamesIcon';
 
 export function GamesDashboard() {
   const { border, icon, surface, text } = useSemanticColors();
   const [query, setQuery] = useState('');
   const [config, setConfig] = useState(defaultAppsDashboard);
+  const [age, setAge] = useState<GameAge>();
+  const ageContext = age ? ` for ${age.toLowerCase()}` : '';
+  const emptyMessage = query.trim()
+    ? `No games match your search${ageContext}.`
+    : `No games available${ageContext} yet.`;
 
   return (
     <Box
@@ -31,6 +37,7 @@ export function GamesDashboard() {
           query={query}
           onQueryChange={setQuery}
           config={config}
+          centerContent={<GameAgeFilters selected={age} onChange={setAge} />}
           onConfigChange={(patch) =>
             setConfig((current) => ({ ...current, ...patch }))
           }
@@ -45,10 +52,8 @@ export function GamesDashboard() {
             <EmptyState.Indicator aria-hidden="true" pointerEvents="none">
               <GamesIcon dimensions="40px" activeColor={icon.active} />
             </EmptyState.Indicator>
-            <EmptyState.Title as="p" color={text.secondary}>
-              {query.trim()
-                ? 'No games match your search.'
-                : 'No games available yet.'}
+            <EmptyState.Title as="p" color={text.secondary} role="status">
+              {emptyMessage}
             </EmptyState.Title>
           </EmptyState.Content>
         </EmptyState.Root>

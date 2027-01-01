@@ -16,7 +16,13 @@ import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { XSearch } from '@muminbook/web/ui/XSearch';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { LuArrowDownUp, LuGrid2X2, LuGrid3X3 } from 'react-icons/lu';
 import { MobileSearchButton } from './navigation/MobileSearchButton';
 
@@ -33,6 +39,7 @@ const sortLabels = {
 
 // Leave room for a readable search field beside the view and sort controls.
 const minFullToolbarWidth = 384;
+const minCenterWidth = 140;
 
 export function FeatureCatalogToolbar({
   catalog,
@@ -40,12 +47,14 @@ export function FeatureCatalogToolbar({
   onQueryChange,
   config,
   onConfigChange,
+  centerContent,
 }: {
   catalog: 'Apps' | 'Games';
   query: string;
   onQueryChange: (query: string) => void;
   config: AppsDashboardConfig;
   onConfigChange: (patch: Partial<AppsDashboardConfig>) => void;
+  centerContent?: ReactNode;
 }) {
   const { border, brand, icon, state, surface, text } = useSemanticColors();
   const catalogName = catalog.toLowerCase();
@@ -53,7 +62,8 @@ export function FeatureCatalogToolbar({
   const sortLabel = `Sort ${catalogName}`;
   const sortTriggerId = useId();
   const [toolbarRef, width] = useParentWidth();
-  const compact = width < minFullToolbarWidth;
+  const compact =
+    width < minFullToolbarWidth + (centerContent ? minCenterWidth : 0);
   const [searchOpen, setSearchOpen] = useState(false);
   const expanded = compact && (searchOpen || Boolean(query));
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -83,7 +93,11 @@ export function FeatureCatalogToolbar({
       pb={4}
     >
       {!compact || expanded ? (
-        <Box flex="1" minW={0} maxW={expanded ? undefined : '350px'}>
+        <Box
+          flex={!expanded && centerContent ? '0 1 35%' : '1'}
+          minW={0}
+          maxW={expanded ? undefined : '350px'}
+        >
           <XSearch
             placeholder={searchLabel}
             inputAriaLabel={searchLabel}
@@ -121,6 +135,11 @@ export function FeatureCatalogToolbar({
             onClick={() => setSearchOpen(true)}
           />
         </Tooltip>
+      )}
+      {!expanded && centerContent && (
+        <Box flex="1" minW={0}>
+          {centerContent}
+        </Box>
       )}
       {!expanded && (
         <Flex align="center" gap={2} flexShrink={0}>

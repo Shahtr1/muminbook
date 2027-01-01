@@ -23,6 +23,7 @@ import {
   AppsSelectorTilePreview,
   FileTreePreview,
   FamilyTreeSearchPreview,
+  GamesAgeFiltersPreview,
   PrayerShortcutPreview,
   ProphetFramePreview,
 } from './StudioPatterns';
@@ -143,6 +144,15 @@ const contributions = {
         'Search, sort, and switch views using the toolbar shared by Apps and Games.',
       usage: '<AppTile app={app} view={view} onOpen={open} />',
       Preview: AppsSelectorTilePreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Games age filters',
+      variants: 'All ages · Selected age · Scroll overflow',
+      description:
+        'Select an age to keep it in view. Select it again to show all ages.',
+      usage: '<GameAgeFilters selected={age} onChange={setAge} />',
+      Preview: GamesAgeFiltersPreview,
     },
     {
       category: 'patterns',

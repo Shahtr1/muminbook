@@ -1244,6 +1244,41 @@ for (const mode of ['light', 'dark'] as const) {
       else await search.press('Escape');
       await expect(searchButton).toBeFocused();
       await expect(games.getByText('No games available yet.')).toBeVisible();
+
+      const ageFilters = toolbar.getByRole('group', {
+        name: 'Filter games by age',
+      });
+      const ages = ageFilters.getByRole('button');
+      await expect(ages).toHaveCount(5);
+      const youngest = ageFilters.getByRole('button', { name: 'Ages 4–6' });
+      const oldest = ageFilters.getByRole('button', { name: 'Adults' });
+      const ageRail = ageFilters.locator('[data-scroll-fade]');
+      await expect(ageRail).toHaveAttribute('data-scroll-fade', /left/);
+      await expect(youngest).toHaveAttribute('aria-pressed', 'false');
+      await youngest.click();
+      await expect(youngest).toHaveAttribute('aria-pressed', 'true');
+      await expect(
+        games.getByText('No games available for ages 4–6 yet.')
+      ).toBeVisible();
+      const pinned = (await youngest.boundingBox())!;
+      await ageRail.evaluate((rail) => {
+        rail.scrollLeft = -rail.scrollWidth;
+      });
+      await expect(ageRail).toHaveAttribute('data-scroll-fade', /right/);
+      expect(await youngest.boundingBox()).toEqual(pinned);
+      await oldest.click();
+      await expect(oldest).toHaveAttribute('aria-pressed', 'true');
+      await expect(youngest).toHaveAttribute('aria-pressed', 'false');
+      await expect(
+        games.getByText('No games available for adults yet.')
+      ).toBeVisible();
+      await reviewScreenshot(page, `games-age-filter-${mode}.png`);
+      await oldest.click();
+      await expect(oldest).toBeFocused();
+      await expect(
+        ageFilters.getByRole('button', { pressed: true })
+      ).toHaveCount(0);
+      await expect(games.getByText('No games available yet.')).toBeVisible();
       await reviewScreenshot(page, `games-${mode}.png`);
     });
 

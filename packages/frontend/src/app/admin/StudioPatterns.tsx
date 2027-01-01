@@ -23,6 +23,10 @@ import {
   QiblaCompass,
 } from '@/features/dashboard/DashboardPrayerCards';
 import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
+import {
+  GameAgeFilters,
+  type GameAge,
+} from '@/features/games/components/GameAgeFilters';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { AndroidQuickActions } from '../platform/android/AndroidQuickActions';
 import { CaliphMedallion } from '@/features/family-tree/nodes/CaliphNode';
@@ -223,6 +227,19 @@ export function AppsSelectorTilePreview() {
       </Grid>
       {apps.length === 0 && <Text>No apps match your search.</Text>}
       {opened && <Text role="status">Opened the sample {opened} window.</Text>}
+    </Stack>
+  );
+}
+
+export function GamesAgeFiltersPreview() {
+  const [age, setAge] = useState<GameAge>();
+
+  return (
+    <Stack maxW="220px">
+      <GameAgeFilters selected={age} onChange={setAge} />
+      <Text role="status" fontSize="sm">
+        {age ?? 'All ages'}
+      </Text>
     </Stack>
   );
 }
