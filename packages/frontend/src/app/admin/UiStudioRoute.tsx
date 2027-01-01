@@ -16,6 +16,7 @@ import {
   CaliphMedallionPreview,
   DashboardAppTilePreview,
   DashboardCompassPreview,
+  DashboardFavouriteBooksPreview,
   DashboardGreetingPreview,
   DashboardSadaPreview,
   AppsSelectorTilePreview,
@@ -98,6 +99,16 @@ const contributions = {
     },
     {
       category: 'patterns',
+      name: 'Dashboard favourite books',
+      variants: '3D cover reveal and swipeable shelf',
+      description:
+        'Hover, focus or swipe to preview a book. Activate it to open the book.',
+      usage:
+        '<FavouriteBooksCard><FavouriteBookshelf books={books} onOpen={openBook} /></FavouriteBooksCard>',
+      Preview: DashboardFavouriteBooksPreview,
+    },
+    {
+      category: 'patterns',
       name: 'Dashboard greeting',
       variants: 'Arabic and English',
       description: 'The profile greeting and both calendar dates.',
@@ -115,9 +126,9 @@ const contributions = {
     },
     {
       category: 'patterns',
-      name: 'Dashboard Sada player',
-      variants: 'Recitation controls',
-      description: 'Control Quran recitation from the dashboard.',
+      name: 'Dashboard Sada tile',
+      variants: 'Recitation and progress',
+      description: 'Open Sada from anywhere on the tile.',
       usage: '<DashboardSadaTile onOpen={openSada} />',
       Preview: DashboardSadaPreview,
     },

@@ -4,6 +4,7 @@ import {
   desktopColumns,
   packDashboardLayout,
   removeEmptyDashboardTracks,
+  restoreDashboardLayout,
   settleDashboardLayout,
   wideRows,
 } from '../dashboardLayout';
@@ -38,7 +39,16 @@ it('keeps the default desktop placement without adding any empty tracks', () => 
 });
 
 it('repositions smaller tiles when the later Quran tile needs more room', () => {
-  const order = ['suhuf', 'files', 'family', 'prayer', 'qibla', 'sada', 'ayah'];
+  const order = [
+    'suhuf',
+    'files',
+    'family',
+    'prayer',
+    'qibla',
+    'sada',
+    'ayah',
+    'favourites',
+  ];
   const shuffled = order.map((id, y) => ({
     ...defaultLayouts[desktopColumns].find((item) => item.i === id)!,
     x: 0,
@@ -53,5 +63,37 @@ it('repositions smaller tiles when the later Quran tile needs more room', () => 
       for (let row = y; row < y + h; row += 1) cells.add(`${column}:${row}`);
     }
   }
-  expect(cells.size).toBe(39);
+  expect(cells.size).toBe(57);
+});
+
+it('adds the bookshelf to a saved compact layout without moving existing cards', () => {
+  const saved = [
+    { i: 'prayer', x: 0, y: 0, w: 2, h: 4 },
+    { i: 'qibla', x: 2, y: 0, w: 2, h: 4 },
+    { i: 'ayah', x: 0, y: 4, w: 4, h: 6 },
+    { i: 'sada', x: 0, y: 10, w: 2, h: 4 },
+    { i: 'suhuf', x: 3, y: 10, w: 1, h: 2 },
+    { i: 'files', x: 2, y: 10, w: 1, h: 2 },
+    { i: 'family', x: 2, y: 12, w: 1, h: 2 },
+  ];
+  const layout = restoreDashboardLayout(JSON.stringify(saved), 4);
+
+  expect(layout).toHaveLength(saved.length + 1);
+  expect(layout).toEqual(
+    expect.arrayContaining([
+      ...saved,
+      { i: 'favourites', x: 0, y: 14, w: 4, h: 5 },
+    ])
+  );
+});
+
+it('restores a moved bookshelf and retains the existing desktop tile sizes', () => {
+  const rows: Record<string, number> = { favourites: 0, ayah: 3 };
+  const saved = defaultLayouts[9].map((item) => ({
+    ...item,
+    y: rows[item.i] ?? item.y,
+  }));
+  expect(restoreDashboardLayout(JSON.stringify(saved), 9)).toEqual(
+    expect.arrayContaining(saved)
+  );
 });

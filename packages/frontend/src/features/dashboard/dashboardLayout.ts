@@ -16,12 +16,12 @@ export const compactGridGap = 12;
 export const compactRowHeight = 38;
 export const wideGridGap = 18;
 export const wideRowHeight = 104;
-export const wideRows = 5;
 export const dashboardCards = [
   'prayer',
-  'qibla',
-  'ayah',
   'sada',
+  'ayah',
+  'favourites',
+  'qibla',
   'suhuf',
   'files',
   'family',
@@ -32,23 +32,27 @@ export const desktopColumns = 9;
 
 const compact: Layout = [
   { i: 'prayer', x: 0, y: 0, w: 2, h: 4 },
-  { i: 'qibla', x: 2, y: 0, w: 2, h: 4 },
+  { i: 'sada', x: 2, y: 0, w: 2, h: 4 },
   { i: 'ayah', x: 0, y: 4, w: 4, h: 6 },
-  { i: 'sada', x: 0, y: 10, w: 2, h: 4 },
-  { i: 'suhuf', x: 2, y: 10, w: 1, h: 2 },
-  { i: 'files', x: 3, y: 10, w: 1, h: 2 },
-  { i: 'family', x: 2, y: 12, w: 1, h: 2 },
+  { i: 'favourites', x: 0, y: 10, w: 4, h: 5 },
+  { i: 'qibla', x: 0, y: 15, w: 2, h: 4 },
+  { i: 'suhuf', x: 2, y: 15, w: 1, h: 2 },
+  { i: 'files', x: 3, y: 15, w: 1, h: 2 },
+  { i: 'family', x: 2, y: 17, w: 1, h: 2 },
 ];
 
 const wide: Layout = [
   { i: 'prayer', x: 0, y: 0, w: 3, h: 2 },
-  { i: 'qibla', x: 0, y: 2, w: 3, h: 2 },
+  { i: 'sada', x: 0, y: 2, w: 3, h: 2 },
   { i: 'ayah', x: 3, y: 0, w: 6, h: 3 },
-  { i: 'sada', x: 3, y: 3, w: 3, h: 2 },
-  { i: 'suhuf', x: 6, y: 3, w: 1, h: 1 },
-  { i: 'files', x: 7, y: 3, w: 1, h: 1 },
-  { i: 'family', x: 8, y: 3, w: 1, h: 1 },
+  { i: 'favourites', x: 3, y: 3, w: 6, h: 3 },
+  { i: 'qibla', x: 3, y: 6, w: 3, h: 2 },
+  { i: 'suhuf', x: 6, y: 6, w: 1, h: 1 },
+  { i: 'files', x: 7, y: 6, w: 1, h: 1 },
+  { i: 'family', x: 8, y: 6, w: 1, h: 1 },
 ];
+
+export const wideRows = bottom(wide);
 
 const narrow = packInOrder(
   compact.map((item) => ({ ...item, w: item.h === 2 ? 1 : 2 })),
@@ -62,7 +66,7 @@ export const defaultLayouts: Record<DashboardColumns, Layout> = {
 };
 
 export const dragControls =
-  'button:not([data-dashboard-drag-surface]), a, input, select, textarea, [role="slider"], [data-dashboard-scroll]';
+  'button:not([data-dashboard-drag-surface]), a, input, select, textarea, [role="slider"], [data-dashboard-scroll], [data-bookshelf-scroll]';
 
 export function dashboardLayoutKey(account: string, cols: number) {
   return `muminbook:dashboard:4:${account}:${cols}`;
@@ -129,7 +133,7 @@ function packDesktop(items: Layout, cols: number): Layout {
     return false;
   }
   // Retry earlier positions when a small tile would leave no slot for a later tall one.
-  return place(0) ? placed : wide;
+  return place(0) ? placed : items;
 }
 
 function packInOrder(items: Layout, cols: number) {
@@ -266,9 +270,13 @@ export function restoreDashboardLayout(
   const defaults = defaultLayouts[cols];
   try {
     const stored: unknown = value && JSON.parse(value);
-    if (!Array.isArray(stored) || stored.length !== defaults.length)
-      return defaults;
-    const layout = defaults.map((item) => {
+    if (!Array.isArray(stored)) return defaults;
+    const hasShelf = stored.some((item) => item?.i === 'favourites');
+    const items = hasShelf
+      ? defaults
+      : defaults.filter(({ i }) => i !== 'favourites');
+    if (stored.length !== items.length) return defaults;
+    let layout: Layout = items.map((item) => {
       const saved = stored.find((candidate) => candidate?.i === item.i);
       if (
         !saved ||
@@ -284,7 +292,17 @@ export function restoreDashboardLayout(
         throw new Error('Invalid dashboard position');
       return { ...item, x: saved.x as number, y: saved.y as number };
     });
-    if (previousColumns !== undefined) return packDashboardLayout(layout, cols);
+    if (previousColumns !== undefined)
+      layout = packDashboardLayout(layout, cols);
+    if (!hasShelf) {
+      const shelf = defaults.find(({ i }) => i === 'favourites')!;
+      const ayah = layout.find(({ i }) => i === 'ayah')!;
+      const belowAyah = ayah.y + ayah.h;
+      const position = fitsAt(layout, shelf, ayah.x, belowAyah)
+        ? { x: ayah.x, y: belowAyah }
+        : { x: ayah.x, y: bottom(layout) };
+      layout = [...layout, { ...shelf, ...position }];
+    }
     return settleDashboardLayout(layout, cols);
   } catch {
     return defaults;

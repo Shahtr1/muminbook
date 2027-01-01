@@ -6,6 +6,7 @@ import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LuArrowUpRight } from 'react-icons/lu';
 import { useOpenSada } from '@/app/window-apps/sada/hooks/useOpenSada';
 import { useOpenSuhuf } from '@/app/window-apps/suhuf/hooks/useOpenSuhuf';
 import useAuth from '@/features/auth/useAuth';
@@ -15,6 +16,7 @@ import { DashboardAppTile, DashboardTile } from './DashboardTile';
 import { clearDashboardLayout } from './dashboardLayout';
 import { DailyAyahTile } from './DailyAyahTile';
 import { DashboardPrayerCards } from './DashboardPrayerCards';
+import { DashboardFavourites } from './DashboardFavourites';
 import './dashboard.css';
 
 export function Dashboard() {
@@ -61,6 +63,10 @@ export function Dashboard() {
                 ayah: {
                   name: 'Quran and duas',
                   content: <DailyAyahTile date={date} />,
+                },
+                favourites: {
+                  name: 'Favourite Books',
+                  content: <DashboardFavourites />,
                 },
                 sada: {
                   name: sadaIdentity.name,
@@ -122,20 +128,27 @@ export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
   );
   return (
     <DashboardTile tone="jade">
+      <Box className="dashboard-sada-mark" aria-hidden="true">
+        <sadaIdentity.icon dimensions="70px" activeColor={logoColor} />
+      </Box>
+      <SadaWidget
+        variant="vertical"
+        showIdle
+        readOnly
+        appearance={{ className: 'dashboard-sada-widget' }}
+      />
       <Button
-        className="dashboard-sada-mark"
+        className="dashboard-sada-open"
         variant="plain"
+        data-dashboard-drag-surface=""
         aria-label={sadaIdentity.name}
         title={sadaIdentity.name}
         onClick={onOpen}
       >
-        <sadaIdentity.icon dimensions="70px" activeColor={logoColor} />
+        <Box as="span" className="dashboard-sada-launch" aria-hidden="true">
+          <LuArrowUpRight />
+        </Box>
       </Button>
-      <SadaWidget
-        variant="vertical"
-        showIdle
-        appearance={{ className: 'dashboard-sada-widget' }}
-      />
     </DashboardTile>
   );
 }

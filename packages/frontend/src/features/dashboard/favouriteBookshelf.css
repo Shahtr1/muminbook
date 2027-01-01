@@ -1,0 +1,262 @@
+.dashboard-card .dashboard-shelf-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 18px);
+  padding-inline: 28px;
+  font:
+    600 clamp(1rem, 2.3vw, 1.35rem) / 1.2 Georgia,
+    serif;
+  text-align: center;
+}
+
+.dashboard-shelf-title::before,
+.dashboard-shelf-title::after {
+  width: clamp(12px, 8%, 54px);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  content: '';
+}
+
+.favourite-bookshelf {
+  --shelf-slot: 42px;
+  --book-depth: 31px;
+  --book-width: 128px;
+  --book-reveal: calc(var(--book-width) - var(--book-depth));
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+}
+
+.favourite-bookshelf-scroll {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.favourite-bookshelf-track {
+  display: flex;
+  margin-inline: auto;
+  padding: 10px calc(var(--book-reveal) + 13px) 14px 13px;
+  align-items: center;
+}
+
+.favourite-bookshelf-book {
+  --turn: 90deg;
+  position: relative;
+  display: block;
+  flex: 0 0 var(--shelf-slot);
+  width: var(--shelf-slot);
+  height: min(100%, 190px);
+  isolation: isolate;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.favourite-bookshelf-book[data-after-featured] {
+  transform: translateX(var(--book-reveal));
+}
+
+.favourite-bookshelf-book[data-featured] {
+  --turn: 8deg;
+  z-index: 1;
+}
+
+.favourite-bookshelf-book::before {
+  position: absolute;
+  inset: auto auto -9px 0;
+  width: var(--book-width);
+  height: 18px;
+  background: radial-gradient(ellipse at center, #08060485, transparent 68%);
+  opacity: 0.65;
+  transform: scaleX(0.38);
+  transform-origin: left;
+  pointer-events: none;
+  content: '';
+  transition:
+    transform 320ms ease,
+    opacity 320ms ease;
+}
+
+.favourite-bookshelf-book[data-featured]::before {
+  opacity: 0.9;
+  transform: scaleX(1.08);
+}
+
+.favourite-bookshelf-book:focus-visible {
+  outline: 2px solid var(--dashboard-accent, currentColor);
+  outline-offset: 3px;
+}
+
+.favourite-bookshelf-book[data-featured]:focus-visible {
+  outline: none;
+}
+
+.favourite-bookshelf-book[data-featured]:focus-visible
+  .favourite-bookshelf-cover {
+  outline: 2px solid var(--dashboard-accent, currentColor);
+  outline-offset: 4px;
+}
+
+.favourite-bookshelf-volume {
+  position: absolute;
+  inset: 0 auto 0 1px;
+  width: var(--book-width);
+  transform: perspective(640px) rotateY(var(--turn));
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.favourite-bookshelf-spine,
+.favourite-bookshelf-cover,
+.favourite-bookshelf-pages {
+  position: absolute;
+  inset: 0 auto 0 0;
+  backface-visibility: hidden;
+}
+
+.favourite-bookshelf-spine {
+  display: grid;
+  width: var(--book-depth);
+  border: 1px solid #49321980;
+  border-radius: 3px 1px 1px 3px;
+  place-items: center;
+  padding: 11px 4px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #ffeba724, transparent 22%, #0002 78%, #0007),
+    linear-gradient(#0003, #0003), var(--book-color, #294437);
+  color: #fff0c9;
+  font:
+    600 0.73rem / 1.15 Georgia,
+    serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  writing-mode: vertical-rl;
+  box-shadow:
+    inset 0 0 5px #0007,
+    1px 3px 6px #0006;
+  transform: rotateY(-90deg);
+  transform-origin: left;
+}
+
+.favourite-bookshelf-spine::before,
+.favourite-bookshelf-spine::after {
+  position: absolute;
+  inset: 5px 4px auto;
+  height: 3px;
+  border-top: 1px solid #e6cc8e85;
+  border-bottom: 1px solid #e6cc8e85;
+  content: '';
+}
+
+.favourite-bookshelf-spine::after {
+  inset: auto 4px 5px;
+}
+
+.favourite-bookshelf-cover {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  border-radius: 1px 4px 4px 1px;
+  overflow: hidden;
+  padding: 10%;
+  background: var(--book-color, #294437);
+  color: #fff0c9;
+  font:
+    600 1rem / 1.25 Georgia,
+    serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  box-shadow: 2px 5px 12px #0007;
+}
+
+.favourite-bookshelf-cover::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0007, #fff2 4%, transparent 10%);
+  pointer-events: none;
+  content: '';
+}
+
+.favourite-bookshelf-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.favourite-bookshelf-pages {
+  left: 100%;
+  width: var(--book-depth);
+  border-block: 2px solid var(--book-color, #294437);
+  background: repeating-linear-gradient(90deg, #d3ba8f 0 1px, #f1e2bf 1px 3px);
+  transform: rotateY(90deg);
+  transform-origin: left;
+}
+
+@container (max-width: 450px) {
+  .favourite-bookshelf-scroll {
+    --shelf-slot: 142px;
+    --book-width: 111px;
+    --book-depth: 27px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .favourite-bookshelf-track {
+    padding-inline: max(8px, calc((100cqw - var(--shelf-slot)) / 2));
+  }
+
+  .favourite-bookshelf-book {
+    height: min(100%, 166px);
+    scroll-snap-align: center;
+  }
+
+  .favourite-bookshelf-book[data-after-featured] {
+    transform: none;
+  }
+
+  .favourite-bookshelf-volume,
+  .favourite-bookshelf-book::before {
+    left: calc((var(--shelf-slot) - var(--book-width)) / 2);
+  }
+
+  .favourite-bookshelf-volume {
+    transform: translateX(calc((var(--book-width) - var(--book-depth)) / 2))
+      perspective(640px) rotateY(var(--turn));
+  }
+
+  .favourite-bookshelf-book[data-featured] .favourite-bookshelf-volume {
+    transform: perspective(640px) rotateY(var(--turn));
+  }
+
+  .favourite-bookshelf-book::before {
+    inset-inline-start: calc((var(--shelf-slot) - var(--book-depth)) / 2);
+  }
+
+  .favourite-bookshelf-book[data-featured]::before {
+    transform: translateX(calc((var(--book-depth) - var(--book-width)) / 2))
+      scaleX(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favourite-bookshelf-book,
+  .favourite-bookshelf-book::before,
+  .favourite-bookshelf-volume {
+    transition: none;
+  }
+}
