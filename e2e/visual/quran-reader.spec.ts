@@ -167,6 +167,8 @@ for (const { mode, synced, title } of scenarios) {
     };
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
+      if (pathname === '/suhuf/annotations')
+        return route.fulfill({ json: { items: [], nextCursor: null } });
       if (pathname === '/suhuf/quran-reading-preferences') {
         if (route.request().method() === 'PATCH')
           colors = { ...colors, ...route.request().postDataJSON() };

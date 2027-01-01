@@ -15,6 +15,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -72,18 +73,24 @@ export function BookAnnotationsList({
   mode: 'highlights' | 'comments' | 'bookmarks';
   source: string;
 }) {
-  const { navigateToBookPassage } = useSuhufWorkspaceContext();
+  const { navigateToBookPassage, suhuf } = useSuhufWorkspaceContext();
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const toast = useXToast();
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<BookAnnotation>();
+  const pendingJump = useRef<AbortController>(undefined);
+  useEffect(
+    () => () => pendingJump.current?.abort(),
+    [mode, source, suhuf._id]
+  );
   const query = useInfiniteQuery({
     queryKey:
       mode === 'bookmarks'
-        ? [...annotationQueryKey, 'bookmark-pages', source]
-        : [...annotationQueryKey, source],
+        ? [...annotationQueryKey(suhuf._id), 'bookmark-pages', source]
+        : [...annotationQueryKey(suhuf._id), source],
     queryFn: ({ signal, pageParam }) =>
       getBookAnnotations(
+        suhuf._id,
         source,
         pageParam,
         signal,
@@ -107,6 +114,9 @@ export function BookAnnotationsList({
 
   const open = useCallback(
     async (annotation: BookAnnotation) => {
+      pendingJump.current?.abort();
+      const request = new AbortController();
+      pendingJump.current = request;
       setError('');
       const language = hadithEditionLanguage(annotation.edition);
       const hadith = isHadithCollection(annotation.source);
@@ -115,9 +125,10 @@ export function BookAnnotationsList({
         const current = await getPassageCitation(
           annotation.source,
           annotation.uuid,
-          undefined,
+          request.signal,
           language
         );
+        request.signal.throwIfAborted();
         const address = current.citation.address;
         const quotation = annotation.section
           ? current.annotationSections?.[annotation.section]
@@ -150,7 +161,8 @@ export function BookAnnotationsList({
             .trimStart().length;
         }
       } catch {
-        setError('Could not open this passage. Try again.');
+        if (!request.signal.aborted)
+          setError('Could not open this passage. Try again.');
         return;
       }
       navigateToBookPassage(
@@ -344,12 +356,15 @@ export function BookAnnotationListView<T extends AnnotationRow>({
                   label={`Edit comment: ${item.selectedText}`}
                   tooltip="Edit comment"
                   icon={LuPencil}
+                  iconSize={16}
                   css={{
                     position: 'absolute',
                     top: '4px',
                     insetInlineEnd: '28px',
                     w: '28px',
                     h: '28px',
+                    bg: 'transparent',
+                    _hover: { bg: 'transparent', color: text.primary },
                   }}
                   disabled={item.pending}
                   onClick={() => edit?.(item._id)}
@@ -367,6 +382,7 @@ export function BookAnnotationListView<T extends AnnotationRow>({
                     : 'Delete annotation'
                 }
                 icon={IoCloseOutline}
+                iconSize={16}
                 close
                 css={{
                   position: 'absolute',

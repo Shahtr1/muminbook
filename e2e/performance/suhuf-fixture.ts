@@ -90,6 +90,7 @@ export async function mockSuhuf(
     '/books/juz': [],
     '/books/quran-structure': {},
     '/suhuf/quran-reading-preferences': {},
+    '/suhuf/annotations': { items: [], nextCursor: null },
     '/books/quran-recitations/7/2': {
       audioUrl,
       timings: Array.from({ length: 286 }, (_, index) => ({

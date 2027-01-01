@@ -159,6 +159,7 @@ async function openReader(
     '/suhuf/ayah-jump': workspace,
     '/suhuf/ayah-jump/config': workspace,
     '/suhuf/quran-reading-preferences': {},
+    '/suhuf/annotations': { items: [], nextCursor: null },
     '/books/quran-recitations/7/2': {
       audioUrl: 'https://audio.example.test/2.wav',
       timings: [{ ayah: 90, startMs: 1000, endMs: 10000 }],

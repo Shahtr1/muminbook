@@ -22,7 +22,7 @@ export function WorkspaceHadithPane({
   const {
     activeTool,
     bookMarkers,
-    bookRoot,
+    setBookRoot,
     chooseTool,
     jumpRevision,
     pendingJump,
@@ -37,7 +37,7 @@ export function WorkspaceHadithPane({
 
   return (
     <Flex
-      ref={bookRoot}
+      ref={setBookRoot}
       position="relative"
       flex="1"
       minH={0}

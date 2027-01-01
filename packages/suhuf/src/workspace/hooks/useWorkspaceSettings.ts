@@ -47,7 +47,11 @@ export function useWorkspaceSettings(suhuf: Suhuf) {
   const subscribeToConfig = useCallback(
     (onChange: () => void) =>
       queryClient.getQueryCache().subscribe(({ query }) => {
-        if (query.queryKey[0] === 'suhuf' && query.queryKey[1] === suhuf._id)
+        if (
+          query.queryKey.length === 2 &&
+          query.queryKey[0] === 'suhuf' &&
+          query.queryKey[1] === suhuf._id
+        )
           onChange();
       }),
     [queryClient, suhuf._id]

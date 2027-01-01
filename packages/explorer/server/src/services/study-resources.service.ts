@@ -58,7 +58,7 @@ export async function provisionStudyResources(
   appAssert(
     folder && !folder.deleted,
     NOT_FOUND,
-    'Example Study folder is unavailable'
+    'Guided Study folder is unavailable'
   );
 
   // Allocate all files before writing reciprocal document references.
@@ -105,7 +105,7 @@ export async function provisionStudyResources(
     })
       .select('documentContent.revision')
       .lean();
-    appAssert(current, NOT_FOUND, 'Example Study file is unavailable');
+    appAssert(current, NOT_FOUND, 'Guided Study file is unavailable');
     if (current.documentContent?.revision === 0) {
       await saveDocument(
         file.id,

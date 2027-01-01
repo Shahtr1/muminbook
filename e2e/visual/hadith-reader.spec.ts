@@ -157,6 +157,7 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
       '/books/quran-structure': divisionTotals,
       '/books/quran-recitations': [],
       '/suhuf/quran-reading-preferences': {},
+      '/suhuf/annotations': { items: [], nextCursor: null },
       [`/books/hadith/${source}`]: { items: [tallRecord, second], next: null },
       [`/books/hadith/${source}/${record.id}`]: tallRecord,
       [`/books/hadith/${source}/${second.id}`]: second,
@@ -586,11 +587,11 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   );
   await expect(narration).toHaveCSS('font-size', '20px');
   await expect(explanationText).toHaveCSS('font-size', '20px');
-  await expect(connectionNarration).toHaveCSS('font-size', '14px');
+  await expect(connectionNarration).toHaveCSS('font-size', '16px');
   await main.getByRole('button', { name: 'Increase text size' }).click();
   await expect(narration).toHaveCSS('font-size', '22px');
   await expect(explanationText).toHaveCSS('font-size', '22px');
-  await expect(connectionNarration).toHaveCSS('font-size', '14px');
+  await expect(connectionNarration).toHaveCSS('font-size', '16px');
   const connectionMenu = page.getByRole('button', {
     name: 'Connection reading controls',
   });
@@ -605,7 +606,7 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   await connectionTools
     .getByRole('button', { name: 'Increase text size' })
     .click();
-  await expect(connectionNarration).toHaveCSS('font-size', '16px');
+  await expect(connectionNarration).toHaveCSS('font-size', '18px');
   await expect(narration).toHaveCSS('font-size', '22px');
 });
 

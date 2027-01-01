@@ -40,7 +40,7 @@ import {
 } from '../features/books/services/book-citation.service.js';
 import { createSadaWindowRouter } from '../features/windows/routes/sada-window.route.js';
 import { createWindowRouter } from '../features/windows/routes/window.route.js';
-import { provisionExampleStudy } from '../integrations/suhuf/provisionExampleStudy.js';
+import { provisionGuidedStudy } from '../integrations/suhuf/provisionGuidedStudy.js';
 import {
   createSuhufWindow,
   hasSuhufWindow,
@@ -72,7 +72,7 @@ export function composeAppRoutes(): AppRouteContributions {
     ),
     windows: createWindowRouter({
       contentHandlers: new Map([[WindowType.Suhuf, deleteSuhuf]]),
-      provisionInitialWorkspace: provisionExampleStudy,
+      provisionInitialWorkspace: provisionGuidedStudy,
       appRoutes: [{ path: '/sada', router: createSadaWindowRouter() }],
     }),
     suhuf: createSuhufRouter(

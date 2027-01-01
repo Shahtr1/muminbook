@@ -30,6 +30,10 @@ it('keeps the window and its working state after a failed delete, then removes o
   const otherKey = ['suhuf', 'keep'];
   client.setQueryData(windowsQueryKey, [subject, other]);
   client.setQueryData(key, { title: 'First study workspace' });
+  client.setQueryData([...key, 'annotations'], [{ comment: 'Private note' }]);
+  client.setQueryData([...key, 'quran-reading-preferences'], {
+    recordingSetId: '7',
+  });
   client.setQueryData(otherKey, { title: 'Second study workspace' });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -54,6 +58,7 @@ it('keeps the window and its working state after a failed delete, then removes o
   expect(vi.mocked(deleteWindow).mock.calls).toEqual([['remove'], ['remove']]);
   expect(client.getQueryData(windowsQueryKey)).toEqual([other]);
   expect(client.getQueryData(key)).toBeUndefined();
+  expect(client.getQueriesData({ queryKey: key })).toEqual([]);
   expect(client.getQueryData(otherKey)).toEqual({
     title: 'Second study workspace',
   });

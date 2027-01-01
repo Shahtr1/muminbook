@@ -40,7 +40,11 @@ export const DocumentFontStyle = Mark.create({
             : null,
         renderHTML: ({ fontSize }) => {
           const size = documentFontSize(fontSize);
-          return size ? { style: `font-size: ${size}px` } : {};
+          return size
+            ? {
+                style: `font-size: ${size}px; --document-mark-font-size: ${size}px`,
+              }
+            : {};
         },
       },
       color: {

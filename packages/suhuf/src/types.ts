@@ -12,7 +12,6 @@ import type { ReactNode } from 'react';
 import type { SuhufRecitationPlayer } from './recitation/SuhufRecitationContext';
 
 export interface SuhufPresentation {
-  onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
   renderHeader?: (controls: ReactNode) => ReactNode;
   renderTabBarActions?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
@@ -139,4 +138,5 @@ export interface Suhuf {
   title: string;
   config?: SuhufConfig;
   unavailableFileIds?: string[];
+  studyFileIds?: string[];
 }

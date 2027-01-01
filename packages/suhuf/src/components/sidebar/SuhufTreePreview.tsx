@@ -1,5 +1,8 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
 import { useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { bookCatalogOptions } from '@muminbook/web/reading/hooks/useBooks';
+import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import {
   FileTree,
   type FileTreeFolderContentsProps,
@@ -9,12 +12,9 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { suhufColors } from '../../suhufColors';
 import {
   suhufFileTreeAppearance,
-  suhufBookTreeAppearance,
   suhufWindowAppearance,
 } from '../../suhufIdentity';
-import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
-import { SidebarBookIcon } from '../icons/SidebarBookIcon';
-import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
+import { SuhufLibraryBooks } from './LibrarySidebarContent';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { PersonalFilesHeading } from './PersonalFilesHeading';
 import { PersonalFileSearchResults } from './PersonalFileSearchResults';
@@ -121,6 +121,25 @@ export function SuhufTreePreview() {
   const [actionLabel, setActionLabel] = useState<string>();
   const [activeBook, setActiveBook] = useState('quran');
   const [search, setSearch] = useState<string>();
+  const [bookClient] = useState(() => {
+    const client = new QueryClient();
+    client.setQueryData(
+      bookCatalogOptions.queryKey,
+      folders.books.map(({ _id, name }, order): BookCatalogEntry => ({
+        _id,
+        uuid: _id,
+        label: name,
+        order,
+        author: '',
+        coverColor: '',
+        description: '',
+        image: '',
+        pageText: '',
+        createdAt: '',
+      }))
+    );
+    return client;
+  });
   const resetSelection = () => {
     setSelected(undefined);
     setSelectedPath(undefined);
@@ -203,19 +222,12 @@ export function SuhufTreePreview() {
           w="210px"
           bg={{ base: suhufColors.frame.light, _dark: suhufColors.frame.dark }}
         >
-          <WorkspaceSidebarHeading
-            title="Library"
-            icon={<LibraryHeadingIcon />}
-          />
-          <FileTree
-            rootPath="books"
-            showRoot={false}
-            appearance={suhufBookTreeAppearance}
-            fileIcon={SidebarBookIcon}
-            activeFileId={activeBook}
-            onSelectFile={(book) => setActiveBook(book._id)}
-            FolderContents={PreviewContents}
-          />
+          <QueryClientProvider client={bookClient}>
+            <SuhufLibraryBooks
+              activeBookId={activeBook}
+              onSelect={setActiveBook}
+            />
+          </QueryClientProvider>
         </Box>
       </Flex>
     </WindowAppearanceContext.Provider>

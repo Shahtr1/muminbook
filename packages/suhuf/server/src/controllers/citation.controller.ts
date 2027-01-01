@@ -1,3 +1,4 @@
+import SuhufModel from '../models/suhuf.model.js';
 import type {
   DocumentCitationAddress,
   DocumentCitation,
@@ -31,7 +32,8 @@ export interface CitationProviders {
   findBacklinks: (
     owner: PrimaryId,
     address: DocumentCitationAddress,
-    relatedAddresses?: readonly DocumentCitationAddress[]
+    relatedAddresses?: readonly DocumentCitationAddress[],
+    fileIds?: readonly string[]
   ) => Promise<
     { id: string; name: string; blockId: string; excerpt?: string }[]
   >;
@@ -43,15 +45,36 @@ export function createPassageCitationHandler({
 }: CitationProviders) {
   return catchErrors(async (req, res) => {
     const userId = await getUserId(req);
-    const { source, uuid, language } = passageCitationQuery.parse(req.query);
+    const { source, uuid, language, workspaceId } = passageCitationQuery.parse(
+      req.query
+    );
     const passage = await resolvePassage(source, uuid, true, language);
     appAssert(passage, NOT_FOUND, 'The cited passage is unavailable');
     const { relatedAddresses, ...resolved } = passage;
-    const files = await findBacklinks(
-      userId,
-      passage.citation.address,
-      relatedAddresses
-    );
+    let files: Awaited<ReturnType<CitationProviders['findBacklinks']>> = [];
+    if (workspaceId) {
+      const workspace = await SuhufModel.findOne({
+        _id: { $eq: workspaceId },
+        userId: { $eq: userId },
+      })
+        .select('fileIds studyFileIds config.layout.connectionTabs')
+        .lean();
+      appAssert(workspace, NOT_FOUND, 'Suhuf not found');
+      const fileIds = new Set([
+        ...workspace.fileIds,
+        ...(workspace.studyFileIds ?? []),
+        ...(workspace.config.layout?.connectionTabs ?? []).flatMap((tab) =>
+          tab.kind === 'file' ? [tab.source] : []
+        ),
+      ]);
+      if (fileIds.size)
+        files = await findBacklinks(
+          userId,
+          passage.citation.address,
+          relatedAddresses,
+          [...fileIds]
+        );
+    }
     res.set('Cache-Control', 'private, no-store');
     return res.status(OK).json({
       ...resolved,

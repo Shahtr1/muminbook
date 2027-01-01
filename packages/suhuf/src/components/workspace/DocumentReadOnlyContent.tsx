@@ -44,6 +44,7 @@ export function DocumentReadOnlyContent({
   reader?: {
     viewport: RefObject<HTMLDivElement | null>;
     background?: string;
+    textScale?: number;
     targetBlockId?: string;
     targetOffset?: number;
     jumpToTarget?: boolean;
@@ -245,6 +246,7 @@ export function DocumentReadOnlyContent({
         <DocumentCanvas
           canvas={canvas}
           rows={rows}
+          textScale={reader.textScale}
           activeLine={
             locationRequest && !stableLocation
               ? rows[locationRequest.line - 1]

@@ -7,6 +7,9 @@ on:
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      # Route GLES through ANGLE after render-thread crashes with direct SwiftShader.
+      ANDROID_EMULATOR_OPTIONS: -no-window -gpu swangle -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -40,8 +43,7 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          # Run the WebView with GLES on the headless runner.
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          emulator-options: ${{ env.ANDROID_EMULATOR_OPTIONS }}
           script: bash .github/scripts/run-android-integration.sh
       - name: Upload Android integration test reports
         if: steps.android-integration.outcome == 'failure'
@@ -62,7 +64,7 @@ jobs:
           target: google_apis
           avd-name: integration-retry
           emulator-port: 5556
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          emulator-options: ${{ env.ANDROID_EMULATOR_OPTIONS }}
           script: bash .github/scripts/run-android-integration.sh
       - name: Upload Android integration retry reports
         if: failure() && steps.android-integration-retry.outcome == 'failure'

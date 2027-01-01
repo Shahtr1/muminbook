@@ -4,7 +4,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import {
   annotationQueryKey,
   createBookAnnotation,
@@ -14,21 +14,25 @@ import {
   type BookAnnotation,
 } from '../services/suhuf.service';
 
+import { SuhufWorkspaceContext } from '../workspace/SuhufWorkspaceContext';
+
 type AnnotationPages = InfiniteData<
   Omit<Awaited<ReturnType<typeof getBookAnnotations>>, 'items'> & {
     items: VisibleBookAnnotation[];
   }
 >;
-type CreateAnnotation = Parameters<typeof createBookAnnotation>[0];
+type CreateAnnotation = Parameters<typeof createBookAnnotation>[1];
 type PendingCreate = { input: CreateAnnotation; id: string; label: string };
 export type VisibleBookAnnotation = BookAnnotation & {
   pending?: boolean;
   optimisticId?: string;
 };
 
-const createKey = [...annotationQueryKey, 'create'];
-const deleteKey = [...annotationQueryKey, 'delete'];
-const editKey = [...annotationQueryKey, 'edit'];
+function useAnnotationScope() {
+  // Custom preview mutations are also rendered outside a workspace.
+  const workspaceId = useContext(SuhufWorkspaceContext)?.suhuf._id;
+  return { workspaceId, key: [...annotationQueryKey(workspaceId)] };
+}
 type EditComment = { id: string; comment: string };
 let lastPendingId = 0;
 
@@ -36,12 +40,17 @@ export function nextPendingAnnotationId() {
   return `pending:${++lastPendingId}`;
 }
 
-export function useCreateBookAnnotation(save = createBookAnnotation) {
+export function useCreateBookAnnotation(
+  save?: (input: CreateAnnotation) => Promise<BookAnnotation>
+) {
   const client = useQueryClient();
-  const persist = save === createBookAnnotation;
+  const { workspaceId, key } = useAnnotationScope();
+  const createKey = [...key, 'create'];
+  const persist = !save;
   return useMutation({
     mutationKey: persist ? createKey : undefined,
-    mutationFn: ({ input }: PendingCreate) => save(input),
+    mutationFn: ({ input }: PendingCreate) =>
+      save ? save(input) : createBookAnnotation(workspaceId!, input),
     onSuccess: (result, variables) => {
       if (
         !persist ||
@@ -53,39 +62,37 @@ export function useCreateBookAnnotation(save = createBookAnnotation) {
         return;
       const { id } = variables;
       const saved = { ...result, status: 'current' as const, optimisticId: id };
-      client.setQueryData<AnnotationPages>(
-        [...annotationQueryKey, saved.source],
-        (data) => {
-          if (
-            !data?.pages.length ||
-            data.pages.some((page) =>
-              page.items?.some((item) => item._id === saved._id)
-            )
+      client.setQueryData<AnnotationPages>([...key, saved.source], (data) => {
+        if (
+          !data?.pages.length ||
+          data.pages.some((page) =>
+            page.items?.some((item) => item._id === saved._id)
           )
-            return data;
-          const [first, ...remaining] = data.pages;
-          return {
-            ...data,
-            pages: [
-              { ...first, items: [saved, ...(first.items ?? [])] },
-              ...remaining,
-            ],
-          };
-        }
-      );
-      void client.invalidateQueries({ queryKey: annotationQueryKey });
+        )
+          return data;
+        const [first, ...remaining] = data.pages;
+        return {
+          ...data,
+          pages: [
+            { ...first, items: [saved, ...(first.items ?? [])] },
+            ...remaining,
+          ],
+        };
+      });
+      void client.invalidateQueries({ queryKey: key });
     },
   });
 }
 
 export function useDeleteBookAnnotation() {
   const client = useQueryClient();
+  const { workspaceId, key } = useAnnotationScope();
   return useMutation({
-    mutationKey: deleteKey,
-    mutationFn: (id: string) => deleteBookAnnotation(id),
+    mutationKey: [...key, 'delete'],
+    mutationFn: (id: string) => deleteBookAnnotation(workspaceId!, id),
     onSuccess: (_, id) => {
       client.setQueriesData<AnnotationPages>(
-        { queryKey: annotationQueryKey },
+        { queryKey: key },
         (data) =>
           data?.pages && {
             ...data,
@@ -95,21 +102,27 @@ export function useDeleteBookAnnotation() {
             })),
           }
       );
-      void client.invalidateQueries({ queryKey: annotationQueryKey });
+      void client.invalidateQueries({ queryKey: key });
     },
   });
 }
 
-export function useEditBookComment(update = updateBookAnnotation) {
+export function useEditBookComment(
+  update?: (id: string, data: { comment: string }) => Promise<BookAnnotation>
+) {
   const client = useQueryClient();
-  const persist = update === updateBookAnnotation;
+  const { workspaceId, key } = useAnnotationScope();
+  const persist = !update;
   return useMutation({
-    mutationKey: persist ? editKey : undefined,
-    mutationFn: ({ id, comment }: EditComment) => update(id, { comment }),
+    mutationKey: persist ? [...key, 'edit'] : undefined,
+    mutationFn: ({ id, comment }: EditComment) =>
+      update
+        ? update(id, { comment })
+        : updateBookAnnotation(workspaceId!, id, { comment }),
     onSuccess: (saved, { id }) => {
       if (!persist) return;
       client.setQueriesData<AnnotationPages>(
-        { queryKey: annotationQueryKey },
+        { queryKey: key },
         (data) =>
           data?.pages && {
             ...data,
@@ -127,7 +140,7 @@ export function useEditBookComment(update = updateBookAnnotation) {
             })),
           }
       );
-      void client.invalidateQueries({ queryKey: annotationQueryKey });
+      void client.invalidateQueries({ queryKey: key });
     },
   });
 }
@@ -136,16 +149,25 @@ export function useVisibleBookAnnotations(
   data?: AnnotationPages,
   source?: string
 ): VisibleBookAnnotation[] {
+  const { key } = useAnnotationScope();
   const pendingCreates = useMutationState({
-    filters: { mutationKey: createKey, status: 'pending' },
+    filters: {
+      mutationKey: [...key, 'create'],
+      exact: true,
+      status: 'pending',
+    },
     select: (mutation) => mutation.state.variables as PendingCreate,
   });
   const pendingDeletes = useMutationState({
-    filters: { mutationKey: deleteKey, status: 'pending' },
+    filters: {
+      mutationKey: [...key, 'delete'],
+      exact: true,
+      status: 'pending',
+    },
     select: (mutation) => mutation.state.variables as string,
   });
   const pendingEdits = useMutationState({
-    filters: { mutationKey: editKey, status: 'pending' },
+    filters: { mutationKey: [...key, 'edit'], exact: true, status: 'pending' },
     select: (mutation) => mutation.state.variables as EditComment,
   });
   return useMemo(() => {

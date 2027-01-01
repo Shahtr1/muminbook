@@ -12,7 +12,10 @@ vi.mock('../../services/suhuf.service', () => ({
   getQuranReadingPreferences: vi.fn(),
   saveQuranReadingPreferences: vi.fn(),
 }));
-const preferencesKey = ['suhuf', 'quran-reading-preferences'];
+vi.mock('../../workspace/hooks/useSuhufWorkspaceContext', () => ({
+  useSuhufWorkspaceContext: () => ({ suhuf: { _id: 'study' } }),
+}));
+const preferencesKey = ['suhuf', 'study', 'quran-reading-preferences'];
 
 function setup() {
   const client = new QueryClient({
@@ -36,7 +39,7 @@ beforeEach(() => {
   vi.mocked(getQuranReadingPreferences).mockResolvedValue({});
 });
 
-it('loads the recording set and retains legacy size defaults for the readers', async () => {
+it('loads the recording set and retains workspace size defaults for the readers', async () => {
   const { client, wrapper } = setup();
   client.setQueryData(preferencesKey, {
     recordingSetId: '2',

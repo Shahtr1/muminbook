@@ -203,9 +203,17 @@ it('only detaches matching files from workspaces belonging to the supplied owner
   const save = vi
     .spyOn(SuhufModel, 'findOneAndUpdate')
     .mockResolvedValue(workspace(configWithTabs([])));
+  const pullStudyFiles = vi.spyOn(SuhufModel, 'updateMany').mockResolvedValue({
+    acknowledged: true,
+    matchedCount: 1,
+    modifiedCount: 1,
+    upsertedCount: 0,
+    upsertedId: null,
+  });
 
   await detachDeletedFiles(owner, []);
   expect(find).not.toHaveBeenCalled();
+  expect(pullStudyFiles).not.toHaveBeenCalled();
   await detachDeletedFiles(owner, [deletedId.toUpperCase()]);
   expect(find).toHaveBeenCalledExactlyOnceWith({ userId: { $eq: owner } });
   expect(save).toHaveBeenCalledOnce();
@@ -213,4 +221,8 @@ it('only detaches matching files from workspaces belonging to the supplied owner
     userId: owner,
     _id: affected._id,
   });
+  expect(pullStudyFiles).toHaveBeenCalledExactlyOnceWith(
+    { userId: { $eq: owner }, studyFileIds: { $in: [deletedId] } },
+    { $pull: { studyFileIds: { $in: [deletedId] } } }
+  );
 });

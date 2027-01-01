@@ -13,6 +13,211 @@ import {
 
 test.setTimeout(60_000);
 
+test('scales headings, plain text and formatted text in document Connections', async ({
+  page,
+  hasTouch,
+}) => {
+  const fileId = 'b'.repeat(24);
+  await setup(
+    page,
+    'light',
+    {
+      panels: [{ direction: 'left', active: true, fileType: 'none' }],
+      layout: {
+        isBottomTabOpen: true,
+        bottomTab: `file:${fileId}`,
+        connectionTabs: [
+          { kind: 'file', source: fileId, name: 'Reading notes' },
+        ],
+      },
+    },
+    true,
+    {
+      schemaVersion: 1,
+      revision: 1,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { id: 'ed0bec29-6b26-499e-ab8c-d91c23b20916', level: 1 },
+            content: [{ type: 'text', text: 'Study heading' }],
+          },
+          {
+            type: 'paragraph',
+            attrs: { id: '46e336f7-57ae-4b58-88df-239400a78e68' },
+            content: [
+              { type: 'text', text: 'Plain text ' },
+              {
+                type: 'text',
+                text: 'Large text',
+                marks: [{ type: 'textStyle', attrs: { fontSize: 32 } }],
+              },
+            ],
+          },
+        ],
+      },
+    }
+  );
+  const document = page.getByRole('document', { name: 'Saved document text' });
+  const heading = document.getByRole('heading', { name: 'Study heading' });
+  const paragraph = document.locator('p');
+  const large = document.getByText('Large text', { exact: true });
+  const sizes = async () =>
+    Promise.all(
+      [heading, paragraph, large].map((node) =>
+        node.evaluate((element) =>
+          Number.parseFloat(getComputedStyle(element).fontSize)
+        )
+      )
+    );
+  await expect(large).toHaveCSS('font-size', '25.6px');
+  const before = await sizes();
+  if (hasTouch)
+    await page
+      .getByRole('button', { name: 'Connection reading controls' })
+      .click();
+  await page.getByRole('button', { name: 'Increase text size' }).click();
+  await expect(large).toHaveCSS('font-size', '28.8px');
+  const after = await sizes();
+  before.forEach((value, index) =>
+    expect(after[index] / value).toBeCloseTo(90 / 80)
+  );
+});
+
+test('searches the Library and waits for workspace marks before showing tafsir', async ({
+  page,
+}) => {
+  await setup(page, 'dark', {
+    layout: {
+      leftTab: 'library',
+      isLeftTabOpen: true,
+      sidebarWidth: 230,
+      isBottomTabOpen: false,
+    },
+    panels: [{ direction: 'left', active: true, fileType: 'none' }],
+  });
+  const library = page.getByRole('region', { name: 'Library sidebar' });
+  const searchButton = library.getByRole('button', { name: 'Search Library' });
+  const search = library.getByRole('textbox', { name: 'Search Library' });
+  await expect(search).toHaveCount(0);
+  await searchButton.click();
+  await expect(search).toBeFocused();
+  await expect(library.getByRole('heading', { name: 'Library' })).toHaveCount(
+    0
+  );
+  await search.fill('  ibN ');
+  await expect(
+    library.getByRole('button', { name: 'Arabic Quran' })
+  ).toHaveCount(0);
+  await expect(
+    library.getByRole('button', { name: 'Ibn Kathir' })
+  ).toBeVisible();
+  await search.fill('no matching book');
+  await expect(library.getByText('No matching results')).toBeVisible();
+  await library.getByRole('button', { name: 'Clear search' }).click();
+  await expect(
+    library.getByRole('button', { name: 'Arabic Quran' })
+  ).toBeVisible();
+  await search.fill('ibn');
+  await library.getByRole('button', { name: 'Close library search' }).click();
+  await expect(searchButton).toBeFocused();
+  await expect(
+    library.getByRole('button', { name: 'Arabic Quran' })
+  ).toBeVisible();
+  await searchButton.click();
+  await search.fill('ibn');
+
+  const gate = Promise.withResolvers<void>();
+  const bookmarks = Promise.withResolvers<void>();
+  await page.route('**/suhuf/annotations?**', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get('workspaceId')).toBe('connections');
+    expect(params.get('source')).toBe('ibn-kathir');
+    await gate.promise;
+    if (params.has('type')) await bookmarks.promise;
+    return route.fulfill({
+      json: {
+        items: params.has('type')
+          ? []
+          : [
+              {
+                _id: 'a'.repeat(24),
+                source: 'ibn-kathir',
+                edition: 'fixture-edition',
+                kind: 'commentary',
+                passage: '1',
+                uuid: 1,
+                label: 'Ibn Kathir · 1:1–1:3',
+                selectedText: 'Commentary',
+                textOffset: 0,
+                offset: 0,
+                color: 'yellow',
+                status: 'current',
+                comment: 'Compare the wording',
+              },
+              {
+                _id: 'b'.repeat(24),
+                source: 'ibn-kathir',
+                edition: 'fixture-edition',
+                kind: 'commentary',
+                passage: '1',
+                uuid: 1,
+                label: 'Ibn Kathir · 1:1–1:3',
+                selectedText: 'fixture',
+                textOffset: 11,
+                offset: 11,
+                color: 'yellow',
+                status: 'current',
+                comment: '',
+              },
+            ],
+        nextCursor: null,
+      },
+    });
+  });
+  await library.getByRole('button', { name: 'Ibn Kathir' }).click();
+  await expect(search).toHaveCount(0);
+  try {
+    await expect(
+      page.getByRole('status', { name: 'Loading reading annotations' })
+    ).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Book text' })).toHaveCount(
+      0
+    );
+    const firstMarks = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === '/suhuf/annotations' && !url.searchParams.has('type')
+      );
+    });
+    gate.resolve();
+    await firstMarks;
+    await expect(page.getByRole('region', { name: 'Book text' })).toHaveCount(
+      0
+    );
+  } finally {
+    gate.resolve();
+    bookmarks.resolve();
+  }
+  await expect(
+    page.getByRole('button', { name: /Open comment on/ })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Delete highlight on/ })
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...CSS.highlights.keys()]
+          .filter((key) => key.startsWith('suhuf-'))
+          .map((key) => key.split('-').at(-1))
+          .sort()
+      )
+    )
+    .toEqual(['comment', 'highlight']);
+});
+
 async function expectConnectionPickerContained(
   picker: Locator,
   actionLabel: string
@@ -1653,7 +1858,19 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       pane.getByText('Ask my teacher about this wording.')
     ).toBeVisible();
-    await pane.getByRole('button', { name: /Edit comment:/ }).click();
+    const pencil = pane.getByRole('button', { name: /Edit comment:/ });
+    const cross = pane.getByRole('button', { name: /Delete annotation:/ });
+    await expect(pencil.locator('svg')).toHaveCSS(
+      'width',
+      await cross
+        .locator('svg')
+        .evaluate((icon) => getComputedStyle(icon).width)
+    );
+    if (info.project.name === 'desktop') {
+      await pencil.hover();
+      await expect(pencil).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+    await pencil.click();
     const editDialog = page.getByRole('dialog', { name: 'Edit comment' });
     const draftComment = editDialog.getByRole('textbox', {
       name: 'Private comment',
@@ -1718,6 +1935,8 @@ test('centers the transparent annotation error and retries in the book sidebar',
   page,
 }) => {
   await setup(page, 'dark');
+  const pane = page.getByRole('region', { name: 'Left pane' });
+  await expect(pane.getByRole('region', { name: 'Book text' })).toBeVisible();
   let unavailable = true;
   await page.route('http://localhost:4005/suhuf/annotations**', (route) =>
     new URL(route.request().url()).searchParams.has('type') || !unavailable
@@ -1727,7 +1946,6 @@ test('centers the transparent annotation error and retries in the book sidebar',
           json: { message: 'Annotations unavailable' },
         })
   );
-  const pane = page.getByRole('region', { name: 'Left pane' });
   await pane.getByRole('button', { name: 'Comments' }).click();
   const sidebar = pane.getByRole('region', { name: 'Book sidebar' });
   const error = sidebar.getByRole('alert');
@@ -3014,7 +3232,9 @@ for (const createNew of [false, true]) {
         name: /Reading notes.*Research.*Archive/,
       });
       await result.click();
-      await expect(chooser.getByRole('alert')).toContainText('Evening study');
+      await expect(chooser.getByRole('alert')).toContainText(
+        'already open in another Suhuf'
+      );
       expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
       await result.click();
     }
@@ -3467,7 +3687,7 @@ for (const { theme, scenario } of [
   });
 }
 
-test('Suhuf confirmation opened from My Files uses the window dialog appearance', async ({
+test('Suhuf My Files keeps a file from another workspace closed', async ({
   page,
 }) => {
   await setup(page, 'dark', {
@@ -3488,10 +3708,11 @@ test('Suhuf confirmation opened from My Files uses the window dialog appearance'
   await files
     .getByRole('button', { name: /Reading notes.*Research.*Archive/ })
     .click();
-  const confirmation = page.getByRole('dialog', { name: 'File already open' });
-  await expect(confirmation).toHaveCSS('background-color', 'rgb(24, 24, 24)');
-  await confirmation.getByRole('button', { name: 'Cancel' }).click();
-  await expect(confirmation).toBeHidden();
+  await expect(
+    page.getByText('This file is already open in another Suhuf.')
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Reading notes' })).toHaveCount(0);
+  await expect(page.getByText('Evening study')).toHaveCount(0);
 });
 
 test('Suhuf finds nested folders and documents in My Files and Connections', async ({
@@ -3980,7 +4201,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
   );
   await expect(connectionText).toHaveCSS(
     'font-size',
-    `${parseFloat(initialSize) * 0.7}px`
+    `${parseFloat(initialSize) * 0.8}px`
   );
   await expect(tafsirText).toHaveCSS('font-size', '20px');
   await main.getByRole('button', { name: 'Increase text size' }).click();
@@ -3990,7 +4211,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
   );
   await expect(connectionText).toHaveCSS(
     'font-size',
-    `${parseFloat(initialSize) * 0.7}px`
+    `${parseFloat(initialSize) * 0.8}px`
   );
   await expect(tafsirText).toHaveCSS('font-size', '20px');
   await expect
@@ -4004,7 +4225,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
   await tools.getByRole('button', { name: 'Increase text size' }).click();
   await expect(connectionText).toHaveCSS(
     'font-size',
-    `${parseFloat(initialSize) * 0.8}px`
+    `${parseFloat(initialSize) * 0.9}px`
   );
   await expect(mainText).toHaveCSS('font-size', largerSize);
   const smallerSize = await connectionText.evaluate(
@@ -4016,7 +4237,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
         state.config.readingFiles?.[readingFileKey('sahih', 'connections')]
           ?.textScale
     )
-    .toBe(80);
+    .toBe(90);
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   await expect(tools).toBeHidden();

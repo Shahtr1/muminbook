@@ -10,14 +10,15 @@ import {
 } from '../../../../services/suhuf.service';
 
 export function useBookPaneBookmarks(
+  workspaceId: string,
   source: string,
   currentPassage: QuranPassage | undefined,
   editable: boolean,
   active: boolean
 ) {
   const bookmarkQuery = useQuery({
-    queryKey: [...annotationQueryKey, 'bookmarks', source],
-    queryFn: ({ signal }) => getSourceBookmarks(source, signal),
+    queryKey: [...annotationQueryKey(workspaceId), 'bookmarks', source],
+    queryFn: ({ signal }) => getSourceBookmarks(workspaceId, source, signal),
     enabled: editable,
   });
   const queryClient = useQueryClient();
@@ -43,11 +44,14 @@ export function useBookPaneBookmarks(
         const bookmark = data?.items.find(
           (item) => item.type === 'bookmark' && item.uuid === uuid
         );
-        if (bookmark) await deleteBookAnnotation(bookmark._id);
-        else if (language) await createBookBookmark(source, uuid, language);
-        else await createBookBookmark(source, uuid);
+        if (bookmark) await deleteBookAnnotation(workspaceId, bookmark._id);
+        else if (language)
+          await createBookBookmark(workspaceId, source, uuid, language);
+        else await createBookBookmark(workspaceId, source, uuid);
         toast.success(bookmark ? 'Bookmark removed' : 'Bookmark added');
-        await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
+        await queryClient.invalidateQueries({
+          queryKey: [...annotationQueryKey(workspaceId)],
+        });
       } catch {
         toast.error(new Error('Could not update this bookmark. Try again.'));
       } finally {
@@ -63,6 +67,7 @@ export function useBookPaneBookmarks(
       queryClient,
       refetchBookmark,
       toast,
+      workspaceId,
     ]
   );
   useEffect(() => {
@@ -98,6 +103,8 @@ export function useBookPaneBookmarks(
     bookmarkPending,
     currentBookmark,
     isPending,
+    bookmarkError: bookmarkQuery.isLoadingError,
+    retryBookmarks: refetchBookmark,
     toggleBookmark,
   };
 }

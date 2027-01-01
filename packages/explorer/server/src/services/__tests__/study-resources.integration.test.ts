@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import mongoose, { Types } from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { NativeDocument, DocumentNode } from '@muminbook/core';
-import { provisionStudyResources } from '../example-resources.service.js';
+import { provisionStudyResources } from '../study-resources.service.js';
 import {
   getDocument,
   saveDocument,
@@ -21,10 +21,10 @@ const paragraph = (content: DocumentNode[]): NativeDocument => ({
   },
 });
 
-describe.skipIf(!mongoUri)('example resources', () => {
+describe.skipIf(!mongoUri)('study resources', () => {
   beforeAll(async () => {
     await mongoose.connect(mongoUri!, {
-      dbName: `muminbook_example_resources_${randomUUID().replace(/-/g, '')}`,
+      dbName: `muminbook_study_resources_${randomUUID().replace(/-/g, '')}`,
     });
     await ResourceModel.init();
   });
@@ -54,7 +54,13 @@ describe.skipIf(!mongoUri)('example resources', () => {
       { id: second, name: 'Reference', draft: link },
     ];
     const verify = async () => true;
-    await provisionStudyResources(user, folder, 'Example Study', files, verify);
+    await provisionStudyResources(
+      user,
+      folder,
+      'Calling Upon Allah',
+      files,
+      verify
+    );
     expect(await getDocument(first, user)).toMatchObject({ revision: 1 });
     expect(await getDocumentBacklinks(first, user)).toEqual([
       expect.objectContaining({ id: String(second) }),
@@ -68,7 +74,13 @@ describe.skipIf(!mongoUri)('example resources', () => {
       },
       verify
     );
-    await provisionStudyResources(user, folder, 'Example Study', files, verify);
+    await provisionStudyResources(
+      user,
+      folder,
+      'Calling Upon Allah',
+      files,
+      verify
+    );
     expect(await getDocument(first, user)).toEqual(updated);
     expect(await ResourceModel.countDocuments({ userId: user })).toBe(4);
     await expect(getDocument(first, new Types.ObjectId())).rejects.toThrow(

@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 
 interface ExplorerHistory {
   start: number;
   index: number;
-  keys: string[];
+  keys: (string | undefined)[];
 }
 
 function getHistoryIndex(key: string): number | null {
@@ -17,24 +17,33 @@ function getHistoryIndex(key: string): number | null {
 function recordEntry(
   history: ExplorerHistory | null,
   index: number,
-  key: string
+  key: string,
+  pushed: boolean
 ): ExplorerHistory {
-  if (history?.keys[index - history.start] === key) {
-    return { ...history, index };
-  }
-
-  if (history && index === history.index) {
-    const keys = [...history.keys];
-    keys[index - history.start] = key;
-    return { ...history, keys };
-  }
-
-  if (history && index === history.index + 1) {
+  if (history && pushed && index > history.index) {
+    // The browser can push twice before the router renders the first location.
     return {
       start: history.start,
       index,
-      keys: [...history.keys.slice(0, index - history.start), key],
+      keys: [
+        ...history.keys.slice(0, history.index - history.start + 1),
+        ...Array.from({ length: index - history.index - 1 }, () => undefined),
+        key,
+      ],
     };
+  }
+  if (
+    history &&
+    index >= history.start &&
+    index < history.start + history.keys.length
+  ) {
+    const offset = index - history.start;
+    if (history.keys[offset] === key) return { ...history, index };
+    if (index === history.index || history.keys[offset] === undefined) {
+      const keys = [...history.keys];
+      keys[offset] = key;
+      return { ...history, index, keys };
+    }
   }
 
   return { start: index, index, keys: [key] };
@@ -43,6 +52,7 @@ function recordEntry(
 export function useExplorerHistory() {
   const { key } = useLocation();
   const navigate = useNavigate();
+  const navigation = useNavigationType();
   const index = getHistoryIndex(key);
   const [history, setHistory] = useState<ExplorerHistory | null>(null);
   const moving = useRef(false);
@@ -52,7 +62,7 @@ export function useExplorerHistory() {
     index !== null &&
     (history?.index !== index || history.keys[index - history.start] !== key)
   ) {
-    setHistory(recordEntry(history, index, key));
+    setHistory(recordEntry(history, index, key, navigation === 'PUSH'));
   }
 
   useLayoutEffect(() => {

@@ -5,6 +5,7 @@ import AppError from '@muminbook/server/utils/AppError';
 import { CONFLICT } from '@muminbook/server/constants/http';
 import type { Request, Response } from 'express';
 import { withRequestOwner } from '@muminbook/server/requestOwner';
+import { createPassageCitationHandler } from '../controllers/citation.controller.js';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Direction from '../direction.js';
@@ -44,6 +45,68 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
   afterAll(async () => {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
+  });
+
+  it('limits passage backlinks to the current Suhuf and rejects foreign workspace IDs', async () => {
+    const owner = new mongoose.Types.ObjectId();
+    const other = new mongoose.Types.ObjectId();
+    const fileId = new mongoose.Types.ObjectId().toHexString();
+    const first = await SuhufModel.create({
+      userId: owner,
+      studyFileIds: [fileId],
+    });
+    const second = await SuhufModel.create({ userId: owner });
+    const address = {
+      kind: 'ayah',
+      source: 'indopak',
+      edition: 'fixture:1',
+      passage: '1',
+    };
+    const item = { id: fileId, name: 'Notes', blockId: 'opening' };
+    const findBacklinks = vi.fn(async () => [item]);
+    const handle = createPassageCitationHandler({
+      findBacklinks,
+      resolvePassage: async () => ({
+        citation: { address, label: 'Quran 1:1' },
+        uuid: 1,
+        title: 'Quran',
+      }),
+    });
+    async function lookup(
+      reader: mongoose.Types.ObjectId,
+      workspaceId: mongoose.Types.ObjectId
+    ) {
+      const request = {
+        query: {
+          workspaceId: String(workspaceId),
+          source: 'indopak',
+          uuid: '1',
+        },
+      } as unknown as Request;
+      const json = vi.fn();
+      const next = vi.fn();
+      const response = {
+        status: vi.fn().mockReturnThis(),
+        json,
+        set: vi.fn(),
+      } as unknown as Response;
+      withRequestOwner(async () => reader)(request, response, vi.fn());
+      await handle(request, response, next);
+      return { json, next };
+    }
+    expect((await lookup(owner, first._id)).json).toHaveBeenCalledWith(
+      expect.objectContaining({ files: [item] })
+    );
+    expect(findBacklinks).toHaveBeenCalledWith(owner, address, undefined, [
+      fileId,
+    ]);
+    expect((await lookup(owner, second._id)).json).toHaveBeenCalledWith(
+      expect.objectContaining({ files: [] })
+    );
+    expect((await lookup(other, first._id)).next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 404 })
+    );
+    expect(findBacklinks).toHaveBeenCalledTimes(1);
   });
 
   it('preserves trashed files and removes permanently deleted files from every owned workspace', async () => {
@@ -312,10 +375,13 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     });
   });
 
-  it('persists one bookmark per owner and passage and protects it from other accounts', async () => {
+  it('persists independent bookmarks in each Suhuf and prevents cross-workspace edits', async () => {
     await SuhufAnnotationModel.init();
     const reader = new mongoose.Types.ObjectId();
     const other = new mongoose.Types.ObjectId();
+    const first = await SuhufModel.create({ userId: reader });
+    const second = await SuhufModel.create({ userId: reader });
+    const foreign = await SuhufModel.create({ userId: other });
     const resolvePassage = async () => ({
       citation: {
         address: {
@@ -339,41 +405,61 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       withRequestOwner(async () => owner)(request, response, vi.fn());
       return { request, response, next, json };
     }
-    const save = async (owner: mongoose.Types.ObjectId) => {
+    const save = async (
+      owner: mongoose.Types.ObjectId,
+      workspaceId: string
+    ) => {
       const { request, response, next, json } = context(owner, {
         body: { source: 'indopak', passage: 1 },
+        query: { workspaceId },
       });
       await createBookmarkHandler(resolvePassage)(request, response, next);
       expect(next).not.toHaveBeenCalled();
       return String(json.mock.lastCall?.[0]._id);
     };
-    const id = await save(reader);
-    expect(await save(reader)).toBe(id);
-    const list = context(other, { query: { type: 'bookmark' } });
+    const id = await save(reader, String(first._id));
+    expect(await save(reader, String(first._id))).toBe(id);
+    const secondId = await save(reader, String(second._id));
+    expect(secondId).not.toBe(id);
+    const list = context(other, {
+      query: { type: 'bookmark', workspaceId: String(foreign._id) },
+    });
     await listAnnotationsHandler(resolvePassage)(
       list.request,
       list.response,
       list.next
     );
     expect(list.json).toHaveBeenCalledWith({ items: [], nextCursor: null });
-    expect(await save(other)).not.toBe(id);
+    expect(await save(other, String(foreign._id))).not.toBe(id);
 
-    for (const owner of [other, reader]) {
-      const remove = context(owner, { params: { id } });
+    for (const [owner, workspace] of [
+      [other, first],
+      [reader, second],
+      [reader, first],
+    ] as const) {
+      const remove = context(owner, {
+        params: { id },
+        query: { workspaceId: String(workspace._id) },
+      });
       await deleteAnnotationHandler(
         remove.request,
         remove.response,
         remove.next
       );
-      if (owner === other) expect(remove.next).toHaveBeenCalled();
+      if (owner === other || workspace === second)
+        expect(remove.next).toHaveBeenCalled();
       else expect(remove.json).toHaveBeenCalledWith({ deleted: true });
     }
     expect(await SuhufAnnotationModel.findById(id)).toBeNull();
+    expect(await SuhufAnnotationModel.findById(secondId)).not.toBeNull();
   });
 
-  it('merges reading preferences per account and removes them on account deletion', async () => {
+  it('merges reading preferences within a Suhuf and removes them on account deletion', async () => {
     const reader = new mongoose.Types.ObjectId();
     const other = new mongoose.Types.ObjectId();
+    const first = await SuhufModel.create({ userId: reader });
+    const second = await SuhufModel.create({ userId: reader });
+    const foreign = await SuhufModel.create({ userId: other });
     const annotation = {
       source: 'sahih',
       edition: 'fixture:1',
@@ -387,44 +473,63 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       comment: 'A private question',
     } as const;
     await SuhufAnnotationModel.create([
-      { owner: reader, ...annotation },
-      { owner: other, ...annotation },
+      { owner: reader, workspaceId: first._id, ...annotation },
+      { owner: other, workspaceId: foreign._id, ...annotation },
     ]);
-    expect(await getQuranReadingPreferences(reader)).toEqual({});
+    expect(await getQuranReadingPreferences(reader, String(first._id))).toEqual(
+      {}
+    );
 
-    await saveQuranReadingPreferences(reader, { juz: '#165c96' });
+    await saveQuranReadingPreferences(reader, String(first._id), {
+      juz: '#165c96',
+    });
     await Promise.all([
-      saveQuranReadingPreferences(reader, {
+      saveQuranReadingPreferences(reader, String(first._id), {
         manzil: '#c08020',
         readingTextScale: { ar: 120 },
       }),
-      saveQuranReadingPreferences(reader, {
+      saveQuranReadingPreferences(reader, String(first._id), {
         hizb: '#854ac0',
         readingTextScale: { en: 90 },
       }),
-      saveQuranReadingPreferences(reader, {
+      saveQuranReadingPreferences(reader, String(first._id), {
         recordingSetId: '174',
       }),
-      saveQuranReadingPreferences(reader, { connectionTextScale: { ar: 80 } }),
-      saveQuranReadingPreferences(reader, { connectionTextScale: { en: 130 } }),
-      saveQuranReadingPreferences(other, { juz: '#339933' }),
+      saveQuranReadingPreferences(reader, String(first._id), {
+        connectionTextScale: { ar: 80 },
+      }),
+      saveQuranReadingPreferences(reader, String(first._id), {
+        connectionTextScale: { en: 130 },
+      }),
+      saveQuranReadingPreferences(other, String(foreign._id), {
+        juz: '#339933',
+      }),
     ]);
 
-    expect(await getQuranReadingPreferences(reader)).toEqual({
-      juz: '#165c96',
-      manzil: '#c08020',
-      hizb: '#854ac0',
-      recordingSetId: '174',
-      readingTextScale: { ar: 120, en: 90 },
-      connectionTextScale: { ar: 80, en: 130 },
-    });
+    expect(await getQuranReadingPreferences(reader, String(first._id))).toEqual(
+      {
+        juz: '#165c96',
+        manzil: '#c08020',
+        hizb: '#854ac0',
+        recordingSetId: '174',
+        readingTextScale: { ar: 120, en: 90 },
+        connectionTextScale: { ar: 80, en: 130 },
+      }
+    );
+    expect(
+      await getQuranReadingPreferences(reader, String(second._id))
+    ).toEqual({});
     await deleteOwnedSuhufData(reader);
     expect(await SuhufAnnotationModel.countDocuments({ owner: reader })).toBe(
       0
     );
     expect(await SuhufAnnotationModel.countDocuments({ owner: other })).toBe(1);
-    expect(await getQuranReadingPreferences(reader)).toEqual({});
-    expect(await getQuranReadingPreferences(other)).toEqual({ juz: '#339933' });
+    await expect(
+      getQuranReadingPreferences(reader, String(first._id))
+    ).rejects.toThrow('Suhuf not found');
+    expect(
+      await getQuranReadingPreferences(other, String(foreign._id))
+    ).toEqual({ juz: '#339933' });
   });
   it('atomically permits one account workspace per file across simultaneous requests', async () => {
     const userId = new mongoose.Types.ObjectId();

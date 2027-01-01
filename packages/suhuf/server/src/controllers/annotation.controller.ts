@@ -13,12 +13,14 @@ import {
   NOT_FOUND,
   OK,
 } from '@muminbook/server/constants/http';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import {
   getUserId,
   type AccountStorageWrite,
 } from '@muminbook/server/requestOwner';
 import appAssert from '@muminbook/server/utils/appAssert';
 import catchErrors from '@muminbook/server/utils/catchErrors';
+import SuhufModel from '../models/suhuf.model.js';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import {
   annotationIdSchema,
@@ -27,6 +29,44 @@ import {
   updateAnnotationSchema,
   createBookmarkSchema,
 } from '../schemas/annotation.schema.js';
+import { workspaceIdSchema } from '../schemas/suhuf.schema.js';
+
+function findAnnotationWorkspace(
+  owner: Awaited<ReturnType<typeof getUserId>>,
+  workspaceId: string
+) {
+  return SuhufModel.exists({
+    _id: { $eq: workspaceId },
+    userId: { $eq: owner },
+  });
+}
+
+async function annotationWorkspace(
+  owner: Awaited<ReturnType<typeof getUserId>>,
+  value: unknown
+) {
+  const workspaceId = workspaceIdSchema.parse(value);
+  appAssert(
+    await findAnnotationWorkspace(owner, workspaceId),
+    NOT_FOUND,
+    'Suhuf not found'
+  );
+  return workspaceId;
+}
+
+async function removeAnnotationAfterWorkspaceDeletion(
+  owner: Awaited<ReturnType<typeof getUserId>>,
+  workspaceId: string,
+  id: PrimaryId
+) {
+  if (await findAnnotationWorkspace(owner, workspaceId)) return;
+  await SuhufAnnotationModel.deleteOne({
+    _id: { $eq: id },
+    owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
+  });
+  appAssert(false, NOT_FOUND, 'Suhuf not found');
+}
 
 export type ResolveAnnotationPassage = (
   source: string,
@@ -48,9 +88,11 @@ export const createAnnotationHandler = (
 ) =>
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
+    const workspaceId = await annotationWorkspace(owner, req.query.workspaceId);
     const input = createAnnotationSchema.parse(req.body);
     const requestFilter = input.requestId && {
       owner: { $eq: owner },
+      workspaceId: { $eq: workspaceId },
       requestId: { $eq: input.requestId },
     };
     res.set('Cache-Control', 'private, no-store');
@@ -89,6 +131,7 @@ export const createAnnotationHandler = (
     );
     const fields = {
       owner,
+      workspaceId,
       source: address.source,
       edition: address.edition,
       kind: address.kind,
@@ -126,6 +169,11 @@ export const createAnnotationHandler = (
       const saved = await (withStorageWrite
         ? withStorageWrite(owner, save)
         : save());
+      await removeAnnotationAfterWorkspaceDeletion(
+        owner,
+        workspaceId,
+        saved._id
+      );
       return res.status(CREATED).json(saved);
     } catch (error) {
       if (!requestFilter || (error as { code?: number }).code !== 11000)
@@ -141,6 +189,7 @@ export const createBookmarkHandler = (
 ) =>
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
+    const workspaceId = await annotationWorkspace(owner, req.query.workspaceId);
     const input = createBookmarkSchema.parse(req.body);
     const resolved = await resolvePassage(
       input.source,
@@ -154,6 +203,7 @@ export const createBookmarkHandler = (
     const bookmark = await SuhufAnnotationModel.findOneAndUpdate(
       {
         owner: { $eq: owner },
+        workspaceId: { $eq: workspaceId },
         source: { $eq: address.source },
         uuid: { $eq: input.passage },
         type: { $eq: 'bookmark' },
@@ -161,6 +211,7 @@ export const createBookmarkHandler = (
       {
         $setOnInsert: {
           owner,
+          workspaceId,
           source: address.source,
           edition: address.edition,
           kind: address.kind,
@@ -176,6 +227,12 @@ export const createBookmarkHandler = (
       },
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     ).lean();
+    if (bookmark)
+      await removeAnnotationAfterWorkspaceDeletion(
+        owner,
+        workspaceId,
+        bookmark._id
+      );
     res.set('Cache-Control', 'private, no-store');
     return res.status(CREATED).json(bookmark);
   });
@@ -185,11 +242,13 @@ export const listAnnotationsHandler = (
 ) =>
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
+    const workspaceId = await annotationWorkspace(owner, req.query.workspaceId);
     const { source, passage, cursor, type } = listAnnotationSchema.parse(
       req.query
     );
     const annotations = await SuhufAnnotationModel.find({
       owner: { $eq: owner },
+      workspaceId: { $eq: workspaceId },
       ...(type && { type: { $eq: type } }),
       ...(source && { source: { $eq: source } }),
       ...(passage !== undefined && { uuid: { $eq: passage } }),
@@ -239,6 +298,7 @@ export const listAnnotationsHandler = (
 
 export const updateAnnotationHandler = catchErrors(async (req, res) => {
   const owner = await getUserId(req);
+  const workspaceId = await annotationWorkspace(owner, req.query.workspaceId);
   const { id } = annotationIdSchema.parse(req.params);
   const { color, comment } = updateAnnotationSchema.parse(req.body);
   appAssert(
@@ -250,7 +310,11 @@ export const updateAnnotationHandler = catchErrors(async (req, res) => {
   if (color === 'yellow') fields.color = 'yellow';
   if (typeof comment === 'string') fields.comment = comment;
   const annotation = await SuhufAnnotationModel.findOneAndUpdate(
-    { _id: { $eq: id }, owner: { $eq: owner } },
+    {
+      _id: { $eq: id },
+      owner: { $eq: owner },
+      workspaceId: { $eq: workspaceId },
+    },
     { $set: fields },
     { returnDocument: 'after' }
   ).lean();
@@ -261,10 +325,12 @@ export const updateAnnotationHandler = catchErrors(async (req, res) => {
 
 export const deleteAnnotationHandler = catchErrors(async (req, res) => {
   const owner = await getUserId(req);
+  const workspaceId = await annotationWorkspace(owner, req.query.workspaceId);
   const { id } = annotationIdSchema.parse(req.params);
   const result = await SuhufAnnotationModel.deleteOne({
     _id: { $eq: id },
     owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
   });
   appAssert(result.deletedCount, NOT_FOUND, 'Annotation not found');
   return res.status(OK).json({ deleted: true });

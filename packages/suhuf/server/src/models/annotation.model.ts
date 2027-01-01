@@ -3,7 +3,9 @@ import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { hadithSections, type HadithSection } from '@muminbook/core';
 
 export interface SuhufAnnotation extends mongoose.Document {
+  _id: PrimaryId;
   owner: PrimaryId;
+  workspaceId: PrimaryId;
   source: string;
   edition: string;
   kind: string;
@@ -25,6 +27,7 @@ export interface SuhufAnnotation extends mongoose.Document {
 const schema = new Schema<SuhufAnnotation>(
   {
     owner: { type: Schema.Types.ObjectId, required: true, index: true },
+    workspaceId: { type: Schema.Types.ObjectId, required: true },
     source: { type: String, required: true },
     edition: { type: String, required: true },
     kind: { type: String, required: true },
@@ -47,15 +50,15 @@ const schema = new Schema<SuhufAnnotation>(
   { timestamps: true }
 );
 
-schema.index({ owner: 1, source: 1, uuid: 1, createdAt: -1 });
-schema.index({ owner: 1, _id: -1 });
-schema.index({ owner: 1, source: 1, _id: -1 });
+schema.index({ owner: 1, workspaceId: 1, source: 1, uuid: 1, createdAt: -1 });
+schema.index({ owner: 1, workspaceId: 1, _id: -1 });
+schema.index({ owner: 1, workspaceId: 1, source: 1, _id: -1 });
 schema.index(
-  { owner: 1, requestId: 1 },
+  { owner: 1, workspaceId: 1, requestId: 1 },
   { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } }
 );
 schema.index(
-  { owner: 1, source: 1, uuid: 1, type: 1 },
+  { owner: 1, workspaceId: 1, source: 1, uuid: 1, type: 1 },
   { unique: true, partialFilterExpression: { type: 'bookmark' } }
 );
 

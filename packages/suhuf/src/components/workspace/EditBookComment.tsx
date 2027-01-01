@@ -3,22 +3,19 @@ import { validateBookComment } from '@muminbook/core';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { useState } from 'react';
 import { useEditBookComment } from '../../hooks/useBookAnnotationChanges';
-import {
-  updateBookAnnotation,
-  type BookAnnotation,
-} from '../../services/suhuf.service';
+import type { BookAnnotation } from '../../services/suhuf.service';
 import { BookCommentField } from './BookCommentField';
 
 export function EditBookComment({
   id,
   comment,
   onClose,
-  onSave = updateBookAnnotation,
+  onSave,
 }: {
   id: string;
   comment: string;
   onClose: () => void;
-  onSave?: typeof updateBookAnnotation;
+  onSave?: (id: string, data: { comment: string }) => Promise<BookAnnotation>;
 }) {
   const [draft, setDraft] = useState(comment);
   const { mutate: save, isPending } = useEditBookComment(onSave);

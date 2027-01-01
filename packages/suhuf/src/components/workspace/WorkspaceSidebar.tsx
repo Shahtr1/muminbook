@@ -3,7 +3,6 @@ import { Flex, VStack } from '@chakra-ui/react';
 import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { WorkspaceSidebarHeading } from '../sidebar/WorkspaceSidebarHeading';
 import { WorkspaceSidebarRail } from '../sidebar/WorkspaceSidebarRail';
-import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
 import { sidebarForPanel } from '../../workspace/workspaceTabs';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -72,19 +71,13 @@ export const WorkspaceSidebar = ({
       h="100%"
       minH={0}
     >
-      {activeTab.key === 'files' ? (
+      {activeTab.key !== 'search' ? (
         <ActiveComponent />
       ) : (
         <>
           <WorkspaceSidebarHeading
             title={activeTab.label}
-            icon={
-              activeTab.key === 'library' ? (
-                <LibraryHeadingIcon />
-              ) : (
-                <ActiveIcon size="13px" />
-              )
-            }
+            icon={<ActiveIcon size="13px" />}
           />
           <ScrollFade
             flex="1"

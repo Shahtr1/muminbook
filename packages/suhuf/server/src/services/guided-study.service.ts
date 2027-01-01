@@ -6,23 +6,25 @@ import {
 } from '@muminbook/core';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import {
-  ExampleStudyModel,
-  type ExampleStudy,
-} from '../models/example-study.model.js';
+  GuidedStudyModel,
+  type GuidedStudy,
+} from '../models/guided-study.model.js';
 import SuhufModel from '../models/suhuf.model.js';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import { workspaceFileIds } from './file-ownership.service.js';
 import { createAnnotationSchema } from '../schemas/annotation.schema.js';
 import {
-  buildExampleConfig,
-  buildExampleDocuments,
-  exampleTitle,
+  buildStudyConfig,
+  buildStudyDocuments,
+  studyTitle,
+  studyFolderName,
   studyFileNames,
+  studyPassageIds,
   type StudyPassage,
   type StudySources,
-} from '../seed/example-study.js';
+} from '../seed/guided-study.js';
 
-export interface ExampleStudyServices {
+export interface GuidedStudyServices {
   resolvePassage: (
     source: string,
     uuid: number,
@@ -39,49 +41,31 @@ export interface ExampleStudyServices {
   hasCapacity: () => Promise<boolean>;
 }
 
-export async function ensureExampleStudy(
+export async function ensureGuidedStudy(
   owner: PrimaryId,
-  services: ExampleStudyServices
+  services: GuidedStudyServices
 ) {
-  const existing = await ExampleStudyModel.findById(owner).lean();
+  const existing = await GuidedStudyModel.findById(owner).lean();
   if (existing?.completedAt) return;
   if (existing && (await services.hasWindow(existing.windowId))) {
-    await ExampleStudyModel.updateOne(
+    await GuidedStudyModel.updateOne(
       { _id: { $eq: owner } },
       { $set: { completedAt: new Date() } }
     );
     return;
   }
   if (!(await services.hasCapacity())) return;
-  const [arabic, worship, guidance, path, commentary, guidanceCommentary] =
-    await Promise.all([
-      services.resolvePassage('indopak', 5, true),
-      services.resolvePassage('sahih', 5, true),
-      services.resolvePassage('sahih', 6, true),
-      services.resolvePassage('sahih', 7, true),
-      services.resolvePassage('ibn-kathir', 5, true),
-      services.resolvePassage('ibn-kathir', 6, false),
-    ]);
-  if (
-    !arabic?.quotationText ||
-    !worship?.quotationText ||
-    !guidance?.quotationText ||
-    !path?.quotationText ||
-    !commentary?.quotationText ||
-    !guidanceCommentary
-  )
-    return;
-  const sources = {
-    arabic,
-    worship,
-    guidance,
-    path,
-    commentary,
-    guidanceCommentary,
-  };
+  const passages = await Promise.all(
+    Object.entries(studyPassageIds).map(
+      async ([source, uuid]) =>
+        [source, await services.resolvePassage(source, uuid, true)] as const
+    )
+  );
+  if (!passages.every(([, passage]) => passage?.quotationText?.trim())) return;
+  const sources = Object.fromEntries(passages) as StudySources;
   const marker =
     existing ??
-    (await ExampleStudyModel.findOneAndUpdate(
+    (await GuidedStudyModel.findOneAndUpdate(
       { _id: { $eq: owner } },
       {
         $setOnInsert: {
@@ -98,7 +82,7 @@ export async function ensureExampleStudy(
   // Claim provisioning across app servers; a failed request releases its claim,
   // and a crashed process can be retried once the lease expires.
   const token = new Types.ObjectId();
-  const claim = await ExampleStudyModel.updateOne(
+  const claim = await GuidedStudyModel.updateOne(
     {
       _id: { $eq: owner },
       completedAt: { $exists: false },
@@ -116,57 +100,64 @@ export async function ensureExampleStudy(
   );
   if (!claim.modifiedCount) return;
   try {
-    await populateExampleStudy(owner, marker, services, sources);
+    await populateGuidedStudy(owner, marker, services, sources);
   } finally {
-    await ExampleStudyModel.updateOne(
+    await GuidedStudyModel.updateOne(
       { _id: { $eq: owner }, provisioningToken: { $eq: token } },
       { $unset: { provisioningToken: '', provisioningUntil: '' } }
     );
   }
 }
 
-async function populateExampleStudy(
+async function populateGuidedStudy(
   owner: PrimaryId,
-  marker: ExampleStudy,
-  services: ExampleStudyServices,
+  marker: GuidedStudy,
+  services: GuidedStudyServices,
   sources: StudySources
 ) {
-  const { arabic, worship, guidance, commentary } = sources;
   const ids = marker.fileIds.map(String);
-  const documents = buildExampleDocuments(ids, sources).map(
+  const documents = buildStudyDocuments(ids, sources).map(
     (document, index) => ({
       ...document,
       id: marker.fileIds[index],
     })
   );
-  // Supporting documents must exist before the main study's precise location link.
-  await services.provisionFiles(owner, marker.folderId, exampleTitle, [
-    ...documents.slice(1),
+  // Write the text of both anchored destinations before saving their incoming links.
+  await services.provisionFiles(owner, marker.folderId, studyFolderName, [
+    ...documents.slice(1, 5),
+    documents[6],
+    documents[5],
     documents[0],
   ]);
   const annotations = [
     {
-      passage: worship,
+      passage: sources.sahih,
       comment:
-        'Example Study — Observe the connection between worship and seeking help. Compare the Arabic and the commentary.',
+        'Calling Upon Allah — What does Allah ask of His servants after telling them that He answers supplication?',
     },
-    { passage: guidance, comment: '' },
-    { passage: arabic, comment: '' },
+    { passage: sources.indopak, comment: '' },
     {
-      passage: commentary,
+      passage: sources['ibn-kathir'],
       comment:
-        'Example Study — Read Ibn Kathir’s discussion of worship and seeking help, then follow the cited evidence.',
+        'Calling Upon Allah — Find the narration about haste and compare the wordings from al-Bukhari and Muslim.',
     },
+    { passage: sources['sahih-bukhari'], comment: '' },
   ];
   for (const [index, { passage, comment }] of annotations.entries()) {
     const address = passage.citation.address;
     if (!('edition' in address) || !passage.quotationText)
-      throw new Error('Example annotation source unavailable');
+      throw new Error('Study annotation source unavailable');
     const fullText = bookAnnotationText(passage.quotationText, address.kind);
     const selected =
-      address.kind === 'commentary'
-        ? fullText.split('\n')[0].slice(0, 180)
-        : fullText;
+      address.source === 'indopak'
+        ? fullText
+            .trim()
+            .split(/[ \t\r\n\f]+/u)
+            .slice(0, 4)
+            .join(' ')
+        : address.kind === 'ayah'
+          ? fullText
+          : fullText.trimStart().split('\n')[0].slice(0, 180).trimEnd();
     const input = createAnnotationSchema.parse({
       source: address.source,
       passage: passage.uuid,
@@ -177,9 +168,13 @@ async function populateExampleStudy(
     });
     const match = matchBookAnnotationText(fullText, selected, 0);
     if (match.status !== 'matched')
-      throw new Error('Example annotation could not be resolved');
+      throw new Error('Study annotation could not be resolved');
     await SuhufAnnotationModel.updateOne(
-      { _id: { $eq: marker.annotationIds[index] }, owner: { $eq: owner } },
+      {
+        _id: { $eq: marker.annotationIds[index] },
+        owner: { $eq: owner },
+        workspaceId: { $eq: marker.workspaceId },
+      },
       {
         $setOnInsert: {
           source: address.source,
@@ -187,7 +182,7 @@ async function populateExampleStudy(
           kind: address.kind,
           passage: address.passage,
           uuid: passage.uuid,
-          label: `${passage.citation.label} (Example Study)`,
+          label: passage.citation.label,
           selectedText: fullText.slice(match.offset, match.end),
           offset: match.offset,
           textOffset: input.textOffset,
@@ -200,14 +195,43 @@ async function populateExampleStudy(
       { upsert: true, timestamps: false }
     );
   }
-  const config = buildExampleConfig(String(marker.folderId), ids, sources);
+  const bookmark = sources.indopak;
+  const address = bookmark.citation.address;
+  if (!('edition' in address))
+    throw new Error('Study bookmark source unavailable');
+  await SuhufAnnotationModel.updateOne(
+    {
+      owner: { $eq: owner },
+      workspaceId: { $eq: marker.workspaceId },
+      source: { $eq: address.source },
+      uuid: { $eq: bookmark.uuid },
+      type: { $eq: 'bookmark' },
+    },
+    {
+      $setOnInsert: {
+        type: 'bookmark',
+        edition: address.edition,
+        kind: address.kind,
+        passage: address.passage,
+        label: bookmark.citation.label,
+        selectedText: '',
+        offset: 0,
+        color: 'yellow',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    },
+    { upsert: true, timestamps: false }
+  );
+  const config = buildStudyConfig(String(marker.folderId), ids, sources);
   await SuhufModel.updateOne(
     { _id: { $eq: marker.workspaceId }, userId: { $eq: owner } },
     {
       $setOnInsert: {
-        title: exampleTitle,
+        title: studyTitle,
         config,
         fileIds: workspaceFileIds(config),
+        studyFileIds: ids,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -215,7 +239,7 @@ async function populateExampleStudy(
     { upsert: true, timestamps: false }
   );
   if (!(await services.openWindow(marker.workspaceId, marker.windowId))) return;
-  await ExampleStudyModel.updateOne(
+  await GuidedStudyModel.updateOne(
     { _id: { $eq: owner } },
     { $set: { completedAt: new Date() } }
   );

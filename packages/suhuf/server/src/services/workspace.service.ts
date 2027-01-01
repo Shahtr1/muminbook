@@ -1,18 +1,37 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import FileType from '../fileType.js';
 import SuhufModel from '../models/suhuf.model.js';
-import { ExampleStudyModel } from '../models/example-study.model.js';
+import { SuhufAnnotationModel } from '../models/annotation.model.js';
+import { GuidedStudyModel } from '../models/guided-study.model.js';
 
 export async function deleteSuhuf(id: PrimaryId, userId: PrimaryId) {
-  await ExampleStudyModel.updateOne(
+  await GuidedStudyModel.updateOne(
     {
       _id: { $eq: userId },
       workspaceId: { $eq: id },
-      completedAt: { $exists: false },
     },
-    { $set: { completedAt: new Date() } }
+    {
+      $set: { completedAt: new Date() },
+      $unset: {
+        workspaceId: '',
+        windowId: '',
+        folderId: '',
+        fileIds: '',
+        annotationIds: '',
+        provisioningToken: '',
+        provisioningUntil: '',
+      },
+    }
   );
-  return SuhufModel.deleteOne({ _id: id, userId }).exec();
+  const result = await SuhufModel.deleteOne({
+    _id: { $eq: id },
+    userId: { $eq: userId },
+  }).exec();
+  await SuhufAnnotationModel.deleteMany({
+    workspaceId: { $eq: id },
+    owner: { $eq: userId },
+  });
+  return result;
 }
 
 export async function detachReadingSource(source: string): Promise<void> {

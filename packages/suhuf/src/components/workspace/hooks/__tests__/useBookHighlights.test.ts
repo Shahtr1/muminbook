@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest';
 import {
   highlightRange,
+  visibleHighlight,
   positionAnnotationMarkers,
 } from '../useBookHighlights';
 
@@ -87,4 +88,14 @@ it('matches the source spacing and skips footnote labels when painting a mark', 
   expect(range?.startOffset).toBe(4);
   expect(range?.endContainer).toBe(part.lastChild);
   expect(range?.endOffset).toBe(10);
+});
+
+it('paints the mounted end of a wrapped annotation while its start is offscreen', () => {
+  const line = document.createElement('span');
+  line.dataset.readingTextOffset = '10';
+  line.textContent = 'Merciful and Compassionate';
+  const { ranges, start } = visibleHighlight([line], 'Entirely Merciful', 1);
+  expect(ranges.map(String)).toEqual(['Merciful']);
+  expect(start).toBeUndefined();
+  expect(visibleHighlight([line], 'Entirely Different', 1).ranges).toEqual([]);
 });

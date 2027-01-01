@@ -13,12 +13,9 @@ import type { ComponentProps } from 'react';
 import type { Suhuf } from '@muminbook/suhuf';
 import { SuhufRoute } from '../SuhufRoute';
 
-const mocks = vi.hoisted(() => ({ openFile: vi.fn(), get: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@muminbook/web/transport', () => ({ default: { get: mocks.get } }));
 vi.mock('../hooks/useOpenSuhuf', () => ({ useOpenSuhuf: () => vi.fn() }));
-vi.mock('../hooks/useOpenLibrarySource', () => ({
-  useOpenLibrarySource: () => mocks.openFile,
-}));
 vi.mock('../QuranPlaybackReference', () => ({
   QuranPlaybackReference: () => null,
 }));
@@ -58,13 +55,6 @@ vi.mock('@muminbook/suhuf', () => ({
       <button onClick={() => props.onQuranReciterChanged?.('unknown')}>
         Choose unknown recording
       </button>
-      <button
-        onClick={() =>
-          props.onOpenExistingSuhuf?.('owner', 'document-id', 'Study notes')
-        }
-      >
-        Open owned note
-      </button>
       {props.recitationPlayer?.widget}
     </>
   ),
@@ -72,11 +62,16 @@ vi.mock('@muminbook/suhuf', () => ({
 
 function PlaybackState() {
   const dispatch = useSadaPlaybackDispatch();
+  const dispatchOther = useSadaPlaybackDispatch('suhuf:other');
   const recording = useSadaPlaybackSelector(
     (state) => state.queue[state.index]?.id,
     'suhuf:study'
   );
   const sada = useSadaPlaybackSelector((state) => state.queue[state.index]?.id);
+  const other = useSadaPlaybackSelector(
+    (state) => state.queue[state.index]?.id,
+    'suhuf:other'
+  );
   return (
     <>
       <button
@@ -88,6 +83,20 @@ function PlaybackState() {
       </button>
       <output aria-label="Suhuf recording">{recording}</output>
       <output aria-label="Sada recording">{sada}</output>
+      <button
+        onClick={() =>
+          dispatchOther({
+            type: 'start',
+            queue: [track],
+            index: 0,
+            paused: true,
+            origin: 'other:book:indopak',
+          })
+        }
+      >
+        Cue another Suhuf
+      </button>
+      <output aria-label="Other Suhuf recording">{other}</output>
     </>
   );
 }
@@ -137,6 +146,7 @@ it('switches the queued Suhuf reciter without replacing standalone Sada playback
     fireEvent.click(
       screen.getByRole('button', { name: 'Cue standalone Sada' })
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Cue another Suhuf' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cue study ayah' }));
     expect(screen.getByLabelText('Suhuf recording')).toHaveTextContent('7:2');
     fireEvent.click(
@@ -146,11 +156,8 @@ it('switches the queued Suhuf reciter without replacing standalone Sada playback
     fireEvent.click(screen.getByRole('button', { name: 'Choose Abdul Basit' }));
     expect(screen.getByLabelText('Suhuf recording')).toHaveTextContent('2:2');
     expect(screen.getByLabelText('Sada recording')).toHaveTextContent('7:2');
-    fireEvent.click(screen.getByRole('button', { name: 'Open owned note' }));
-    expect(mocks.openFile).toHaveBeenCalledExactlyOnceWith(
-      'file',
-      'document-id',
-      'Study notes'
+    expect(screen.getByLabelText('Other Suhuf recording')).toHaveTextContent(
+      '7:2'
     );
   } finally {
     cleanup();

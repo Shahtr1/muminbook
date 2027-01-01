@@ -1,6 +1,6 @@
 import { maxWindowTabs } from '@muminbook/core';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
-import { ensureExampleStudy, WindowType } from '@muminbook/suhuf-server';
+import { ensureGuidedStudy, WindowType } from '@muminbook/suhuf-server';
 import { provisionStudyResources } from '@muminbook/explorer-server';
 import {
   resolveBookCitation,
@@ -10,7 +10,7 @@ import WindowModel from '../../features/windows/models/window.model.js';
 import { getSadaWindow } from '../../features/windows/services/sada-window.service.js';
 import { withWindowOpening } from '../../features/windows/services/window-limit.service.js';
 
-export async function provisionExampleStudy(userId: PrimaryId) {
+export async function provisionGuidedStudy(userId: PrimaryId) {
   await withWindowOpening(userId, async () => {
     const hasCapacity = async () => {
       const [count, sada] = await Promise.all([
@@ -19,7 +19,7 @@ export async function provisionExampleStudy(userId: PrimaryId) {
       ]);
       return count + Number(sada.open) < maxWindowTabs;
     };
-    await ensureExampleStudy(userId, {
+    await ensureGuidedStudy(userId, {
       resolvePassage: resolveBookCitation,
       provisionFiles: (owner, folder, name, files) =>
         provisionStudyResources(owner, folder, name, files, verifyBookCitation),

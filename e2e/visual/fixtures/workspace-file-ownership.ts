@@ -143,6 +143,8 @@ export async function mockWorkspaceOwnership(page: Page) {
       });
     if (path === '/books/sahih')
       return route.fulfill({ json: { data: [], hasNext: false } });
+    if (path === '/suhuf/annotations')
+      return route.fulfill({ json: { items: [], nextCursor: null } });
     if (
       path === '/books/surahs' ||
       path === '/books/juz' ||

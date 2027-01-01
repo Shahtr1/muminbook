@@ -153,6 +153,10 @@ export async function detachDeletedFiles(
         )
     );
   }
+  await SuhufModel.updateMany(
+    { userId: { $eq: userId }, studyFileIds: { $in: [...deletedFiles] } },
+    { $pull: { studyFileIds: { $in: [...deletedFiles] } } }
+  );
 }
 
 export async function resolveWorkspaceFiles(

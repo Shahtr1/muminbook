@@ -228,7 +228,8 @@ export async function getDocumentBacklinks(id: PrimaryId, userId: PrimaryId) {
 export async function findDocumentBacklinks(
   userId: PrimaryId,
   address: DocumentCitationAddress,
-  relatedAddresses: readonly DocumentCitationAddress[] = []
+  relatedAddresses: readonly DocumentCitationAddress[] = [],
+  fileIds?: readonly string[]
 ) {
   const key = documentCitationKey(address);
   const matchKey = relatedAddresses.length
@@ -241,6 +242,7 @@ export async function findDocumentBacklinks(
       type: ResourceType.File,
       fileFormat: 'document',
       'citationTargets.key': matchKey,
+      ...(fileIds && { _id: { $in: fileIds } }),
     },
     { name: 1, citationTargets: 1 }
   )

@@ -41,8 +41,7 @@ export function useWorkspacePanes(
     activePanel,
     config,
     saveConfig,
-  }: ReturnType<typeof useWorkspaceSettings>,
-  onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void
+  }: ReturnType<typeof useWorkspaceSettings>
 ): Pick<
   WorkspaceContext,
   | 'toggleSplit'
@@ -66,10 +65,7 @@ export function useWorkspacePanes(
   | 'selectDivisionFilter'
 > {
   const toast = useXToast();
-  const guardFileWorkspace = useFileWorkspaceGuard(
-    suhuf._id,
-    onOpenExistingSuhuf
-  );
+  const guardFileWorkspace = useFileWorkspaceGuard(suhuf._id);
   const [maximization, setMaximization] = useState<WorkspaceMaximization>({
     area: null,
   });

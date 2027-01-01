@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 
-export interface ExampleStudy {
+export interface GuidedStudy {
   _id: PrimaryId;
   workspaceId: PrimaryId;
   windowId: PrimaryId;
@@ -14,9 +14,9 @@ export interface ExampleStudy {
 }
 
 const objectId = mongoose.Schema.Types.ObjectId;
-export const ExampleStudyModel = mongoose.model<ExampleStudy>(
-  'SuhufExampleStudy',
-  new mongoose.Schema<ExampleStudy>({
+export const GuidedStudyModel = mongoose.model<GuidedStudy>(
+  'SuhufIbnKathirStudy',
+  new mongoose.Schema<GuidedStudy>({
     _id: { type: objectId, required: true },
     workspaceId: { type: objectId, required: true },
     windowId: { type: objectId, required: true },

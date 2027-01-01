@@ -104,6 +104,7 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
     },
     '/windows': [],
     '/suhuf/quran-reading-preferences': {},
+    '/suhuf/annotations': { items: [], nextCursor: null },
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     ...fixtures,
@@ -2717,6 +2718,14 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeEnabled();
       await page.mouse.move(0, 0);
       await screenshot(page, `trash-${mode}.png`);
+      if (!desktop) {
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(page).toHaveURL('/library/my-files/Quran%20study');
+        await page
+          .getByRole('button', { name: 'Forward', exact: true })
+          .click();
+        await expect(page).toHaveURL('/library/trash');
+      }
 
       await mockAccount(page, {
         '/resources/is-trash-empty': false,
@@ -3649,6 +3658,16 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       const bold = tools.getByRole('button', { name: 'Bold', exact: true });
+      const expectCenteredChevron = async () => {
+        const chevron = format.locator('[data-action-group-chevron]');
+        await expect(chevron).toBeVisible();
+        const iconBox = (await format.locator('svg').first().boundingBox())!;
+        const chevronBox = (await chevron.boundingBox())!;
+        expect(chevronBox.x + chevronBox.width / 2).toBeCloseTo(
+          iconBox.x + iconBox.width / 2
+        );
+        expect(chevronBox.y - iconBox.y - iconBox.height).toBeCloseTo(1);
+      };
       if (info.project.name === 'desktop') {
         await expect(bold).toBeVisible();
         await expect(format).toHaveCount(0);
@@ -3667,6 +3686,7 @@ for (const mode of ['light', 'dark'] as const) {
         await page.setViewportSize({ ...viewport, width: 610 });
         await expect(bold).toHaveCount(0);
         await expect(format).toBeVisible();
+        await expectCenteredChevron();
         await expect(
           tools.getByRole('button', { name: 'Undo', exact: true })
         ).toBeVisible();
@@ -3695,6 +3715,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(bold).toBeVisible();
       } else {
         await expect(format).toHaveCSS('width', '28px');
+        await expectCenteredChevron();
         expect((await tools.boundingBox())!.height).toBeLessThanOrEqual(36);
         await format.click();
         const formatMenu = page.getByRole('dialog', {
@@ -7031,7 +7052,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
     });
 
-    test('Suhuf Quran reading settings label and save global preferences', async ({
+    test('Suhuf Quran reading settings label and save workspace preferences', async ({
       page,
     }, testInfo) => {
       testInfo.setTimeout(75_000);
@@ -7067,8 +7088,8 @@ for (const mode of ['light', 'dark'] as const) {
       ];
       await mockAccount(page, {
         '/books/quran-recitations': recordingSets,
-        '/suhuf/global-reading-settings': {
-          _id: 'global-reading-settings',
+        '/suhuf/workspace-reading-settings': {
+          _id: 'workspace-reading-settings',
           title: 'Quran study',
           config: {
             layout: { isSplit: true, splitRatio: [50, 50] },
@@ -7104,7 +7125,7 @@ for (const mode of ['light', 'dark'] as const) {
             ],
           },
         },
-        '/suhuf/global-reading-settings/config': {},
+        '/suhuf/workspace-reading-settings/config': {},
         '/books': [
           { uuid: 'indopak', label: 'The Quran' },
           { uuid: 'sahih', label: 'Sahih International' },
@@ -7141,14 +7162,14 @@ for (const mode of ['light', 'dark'] as const) {
       });
       let preferences = {};
       await page.route(
-        'http://localhost:4005/suhuf/quran-reading-preferences',
+        'http://localhost:4005/suhuf/quran-reading-preferences?**',
         (route) => {
           if (route.request().method() === 'PATCH')
             preferences = route.request().postDataJSON();
           return route.fulfill({ json: preferences });
         }
       );
-      await page.goto('/suhuf/global-reading-settings', {
+      await page.goto('/suhuf/workspace-reading-settings', {
         waitUntil: 'domcontentloaded',
       });
       const trigger = page
@@ -7161,7 +7182,9 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Quran reading settings',
       });
       await trigger.click();
-      await expect(dialog.getByText('Global', { exact: true })).toBeVisible();
+      await expect(
+        dialog.getByText('This Suhuf', { exact: true })
+      ).toBeVisible();
       await expect(dialog).toBeInViewport({ ratio: 1 });
       const save = dialog.getByRole('button', { name: 'Save settings' });
       const reciter = dialog.getByRole('combobox', { name: 'Reciter' });
@@ -7172,7 +7195,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(save).toHaveCSS('background-color', fieldBackground);
       await expect(reciter).toHaveValue(/Mishary Rashid Alafasy.*Murattal/);
       await dialog.screenshot({
-        path: testInfo.outputPath('global-reading-settings.png'),
+        path: testInfo.outputPath('workspace-reading-settings.png'),
       });
       await reciter.click();
       await expect(page.getByRole('option')).toHaveCount(recordingSets.length);
@@ -8001,9 +8024,36 @@ for (const mode of ['light', 'dark'] as const) {
       await surahs.focus();
       await page.keyboard.press('Enter');
       const tableDialog = page.getByRole('dialog', { name: 'Surahs' });
-      await expect(
-        tableDialog.getByRole('columnheader', { name: 'Open in Suhuf' })
-      ).toBeVisible();
+      const compactSurahTable = page.viewportSize()!.width < 768;
+      const openColumn = tableDialog.getByRole('columnheader', {
+        name: compactSurahTable ? 'Open' : 'Open in Suhuf',
+        exact: true,
+      });
+      await expect(openColumn).toBeVisible();
+      await expect(tableDialog.getByRole('columnheader')).toHaveCount(
+        compactSurahTable ? 3 : 4
+      );
+      const surahList = tableDialog.getByRole('region', { name: 'Surah list' });
+      if (compactSurahTable) {
+        const bodyRow = tableDialog.getByRole('row').nth(1);
+        await expect(
+          bodyRow.getByText('The Opening', { exact: true })
+        ).toBeVisible();
+        const action = bodyRow.getByRole('button', {
+          name: 'Open Al-Faatiha in Suhuf',
+        });
+        await expect(action).toBeInViewport();
+        const listBox = (await surahList.boundingBox())!;
+        const openBox = (await openColumn.boundingBox())!;
+        expect(
+          Math.abs(openBox.x + openBox.width - listBox.x - listBox.width)
+        ).toBeLessThan(16);
+        await expect
+          .poll(() =>
+            surahList.evaluate((list) => list.scrollWidth - list.clientWidth)
+          )
+          .toBe(0);
+      }
       await expect(tableDialog.getByRole('row').nth(1)).toContainText(
         'Al-Faatiha'
       );
@@ -8033,7 +8083,6 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await closeSurahs.click({ trial: true });
       await reviewScreenshot(page, `family-tree-surahs-${mode}.png`);
-      const surahList = tableDialog.getByRole('region', { name: 'Surah list' });
       await expect(tableDialog.getByText('114 surahs')).toBeVisible();
       await expect(
         tableDialog.getByRole('button', { name: 'Next' })
