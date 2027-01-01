@@ -2296,7 +2296,7 @@ for (const mode of ['light', 'dark'] as const) {
     );
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    const tile = page.getByRole('button', { name: 'Sada', exact: true });
+    const tile = page.getByRole('main').locator('[data-dashboard-card="sada"]');
     await tile.scrollIntoViewIfNeeded();
     await expectSadaMark(
       tile,
