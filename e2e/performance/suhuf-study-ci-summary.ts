@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { appendFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { booksCatalog } from '../../packages/backend/src/features/books/seed/booksCatalog';
 
 const mode = process.argv[2];
 assert(mode === 'frontend' || mode === 'backend');
@@ -84,6 +85,13 @@ type TabScaleReport = {
   completed: boolean;
   timings: Record<string, number>;
 };
+type CatalogReport = Omit<
+  BrowserReport,
+  'bookRequests' | 'annotationRequests'
+> & {
+  workflow: 'suhuf-catalog';
+  requests: Record<string, number>;
+};
 type ApiSample = {
   operation: string;
   milliseconds: number;
@@ -125,6 +133,7 @@ let rows: string[] = [];
 let fixture: unknown;
 let headers: string[];
 let tabScale: TabScaleReport[] | undefined;
+let catalogReports: CatalogReport[] | undefined;
 if (mode === 'frontend') {
   const directory = process.argv[3] ?? 'test-results/performance';
   const entries = await readdir(directory, { withFileTypes: true }).catch(
@@ -137,7 +146,7 @@ if (mode === 'frontend') {
     entries
       .filter((entry) => entry.isDirectory())
       .map(({ name }) =>
-        readReport<BrowserReport | TabScaleReport>(
+        readReport<BrowserReport | TabScaleReport | CatalogReport>(
           join(directory, name, 'report.json')
         )
       )
@@ -148,6 +157,38 @@ if (mode === 'frontend') {
   tabScale = reports.filter(
     (report): report is TabScaleReport => report?.workflow === 'suhuf-tab-scale'
   );
+  catalogReports = reports.filter(
+    (report): report is CatalogReport => report?.workflow === 'suhuf-catalog'
+  );
+  const catalogOperations = [
+    'libraryOpen',
+    'librarySearch',
+    'librarySearchDismiss',
+    ...booksCatalog.map(({ uuid }) => `bookOpen.${uuid}`),
+    'hadithListOpen',
+    'hadithListPage',
+    'hadithSearch',
+    'hadithResultOpen',
+    'hadithLanguageSwitch',
+  ];
+  const catalogPassed =
+    catalogReports.length === 2 &&
+    ['desktop', 'mobile'].every((name) =>
+      catalogReports!.some(
+        (report) =>
+          report.version === 1 &&
+          report.profile.name === name &&
+          report.revision === commit &&
+          report.completed &&
+          hasOperations(report.timings, catalogOperations) &&
+          Object.entries(report.timings).every(
+            ([operation, { samplesMs }]) =>
+              samplesMs.length ===
+                (operation === 'librarySearch' ? booksCatalog.length : 1) &&
+              samplesMs.every(Number.isFinite)
+          )
+      )
+    );
   const scaleOperations = [
     'workspaceOpen',
     'bookTabSwitch',
@@ -177,6 +218,7 @@ if (mode === 'frontend') {
     );
   complete =
     scalePassed &&
+    catalogPassed &&
     studyReports.length === 2 &&
     ['desktop', 'mobile'].every((name) =>
       studyReports.some(
@@ -304,6 +346,7 @@ await writeFile(
       fixture,
       groups,
       ...(tabScale && { tabScale }),
+      ...(catalogReports && { catalogReports }),
     },
     null,
     2
@@ -319,6 +362,20 @@ await appendFile(
     ...headers,
     ...rows,
     '',
+    ...(catalogReports?.length
+      ? [
+          '### Suhuf Library and hadith browsing',
+          '',
+          ...headers,
+          ...catalogReports.flatMap(({ profile, timings }) =>
+            Object.entries(timings).map(
+              ([operation, { medianMs, maxMs, samplesMs }]) =>
+                `| ${profile.name} | ${operation} | ${medianMs} | ${maxMs} | ${samplesMs.length} |`
+            )
+          ),
+          '',
+        ]
+      : []),
     ...(tabScale
       ? [
           '### Suhuf tab scaling on desktop',
