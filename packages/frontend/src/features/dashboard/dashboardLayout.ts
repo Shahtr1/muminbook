@@ -35,10 +35,10 @@ const compact: Layout = [
   { i: 'sada', x: 2, y: 0, w: 2, h: 4 },
   { i: 'ayah', x: 0, y: 4, w: 4, h: 6 },
   { i: 'favourites', x: 0, y: 10, w: 4, h: 5 },
-  { i: 'qibla', x: 0, y: 15, w: 2, h: 4 },
-  { i: 'suhuf', x: 2, y: 15, w: 1, h: 2 },
-  { i: 'files', x: 3, y: 15, w: 1, h: 2 },
-  { i: 'family', x: 2, y: 17, w: 1, h: 2 },
+  { i: 'qibla', x: 2, y: 15, w: 2, h: 4 },
+  { i: 'suhuf', x: 1, y: 19, w: 1, h: 2 },
+  { i: 'files', x: 2, y: 19, w: 1, h: 2 },
+  { i: 'family', x: 3, y: 19, w: 1, h: 2 },
 ];
 
 const wide: Layout = [
@@ -46,10 +46,10 @@ const wide: Layout = [
   { i: 'sada', x: 0, y: 2, w: 3, h: 2 },
   { i: 'ayah', x: 3, y: 0, w: 6, h: 3 },
   { i: 'favourites', x: 3, y: 3, w: 6, h: 3 },
-  { i: 'qibla', x: 3, y: 6, w: 3, h: 2 },
-  { i: 'suhuf', x: 6, y: 6, w: 1, h: 1 },
-  { i: 'files', x: 7, y: 6, w: 1, h: 1 },
-  { i: 'family', x: 8, y: 6, w: 1, h: 1 },
+  { i: 'qibla', x: 0, y: 4, w: 3, h: 2 },
+  { i: 'suhuf', x: 0, y: 6, w: 1, h: 1 },
+  { i: 'files', x: 1, y: 6, w: 1, h: 1 },
+  { i: 'family', x: 2, y: 6, w: 1, h: 1 },
 ];
 
 export const wideRows = bottom(wide);

@@ -6,7 +6,6 @@ import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LuArrowUpRight } from 'react-icons/lu';
 import { useOpenSada } from '@/app/window-apps/sada/hooks/useOpenSada';
 import { useOpenSuhuf } from '@/app/window-apps/suhuf/hooks/useOpenSuhuf';
 import useAuth from '@/features/auth/useAuth';
@@ -134,7 +133,6 @@ export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
       <SadaWidget
         variant="vertical"
         showIdle
-        readOnly
         appearance={{ className: 'dashboard-sada-widget' }}
       />
       <Button
@@ -144,11 +142,7 @@ export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
         aria-label={sadaIdentity.name}
         title={sadaIdentity.name}
         onClick={onOpen}
-      >
-        <Box as="span" className="dashboard-sada-launch" aria-hidden="true">
-          <LuArrowUpRight />
-        </Box>
-      </Button>
+      />
     </DashboardTile>
   );
 }

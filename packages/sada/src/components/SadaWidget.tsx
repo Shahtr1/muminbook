@@ -25,7 +25,6 @@ export function SadaWidget({
   onOpenSada,
   showIdle = false,
   transportDisabled = false,
-  readOnly = false,
   children,
 }: {
   variant: SadaWidgetVariant;
@@ -33,7 +32,6 @@ export function SadaWidget({
   onOpenSada?: () => void;
   showIdle?: boolean;
   transportDisabled?: boolean;
-  readOnly?: boolean;
   children?: ReactNode;
 }) {
   const { track, controls } = useSadaPlaybackTransport();
@@ -60,14 +58,8 @@ export function SadaWidget({
           </SadaAction>
         )}
       </div>
-      {!readOnly && (
-        <PlaybackTransport
-          {...controls}
-          disabled={transportDisabled || !track}
-        />
-      )}
+      <PlaybackTransport {...controls} disabled={transportDisabled || !track} />
       <SadaPlaybackSeek
-        readOnly={readOnly}
         disabled={transportDisabled}
         orientation={variant === 'rail' ? 'vertical' : 'horizontal'}
       />

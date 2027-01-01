@@ -224,6 +224,7 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(shelf.locator('img').first()).toBeVisible();
     const shelfTile = (await shelf.boundingBox())!;
     const quranTile = (await quran.boundingBox())!;
+    const qiblaTile = (await qibla.boundingBox())!;
 
     expect(sadaTile!.width).toBeCloseTo(prayerTile!.width, 0);
     expect(sadaTile!.height).toBe(prayerTile!.height);
@@ -233,6 +234,7 @@ for (const mode of ['light', 'dark'] as const) {
       quranTile.y + quranTile.height + (info.project.use.hasTouch ? 12 : 18)
     );
     expect(filesTile!.y).toBe(suhufTile!.y);
+    expect(familyTile!.y).toBe(suhufTile!.y);
     expect(filesTile!.width).toBeCloseTo(suhufTile!.width, 0);
     expect(familyTile!.width).toBeCloseTo(suhufTile!.width, 0);
 
@@ -242,18 +244,24 @@ for (const mode of ['light', 'dark'] as const) {
       expect(quranTile.y).toBe(prayerTile!.y + prayerTile!.height + 12);
       expect(shelfTile.height).toBeLessThan(quranTile.height);
       expect(suhufTile!.height).toBeLessThanOrEqual(90);
-      expect(familyTile!.y).toBe(suhufTile!.y + suhufTile!.height + 12);
+      expect(qiblaTile.x).toBe(sadaTile!.x);
+      expect(qiblaTile.y).toBe(shelfTile.y + shelfTile.height + 12);
+      expect(suhufTile!.y).toBe(qiblaTile.y + qiblaTile.height + 12);
     } else {
-      const qiblaTile = (await qibla.boundingBox())!;
       expect(sadaTile!.x).toBe(prayerTile!.x);
       expect(sadaTile!.y).toBe(prayerTile!.y + prayerTile!.height + 18);
       expect(prayerTile!.x).toBeLessThan(quranTile.x);
       expect(shelfTile.height).toBe(quranTile.height);
-      expect(qiblaTile.x).toBe(shelfTile.x);
-      expect(qiblaTile.y).toBe(shelfTile.y + shelfTile.height + 18);
-      expect(suhufTile!.y).toBe(familyTile!.y);
-      expect(suhufTile!.x - qiblaTile.x - qiblaTile.width).toBeCloseTo(18);
+      expect(qiblaTile.x).toBe(sadaTile!.x);
+      expect(qiblaTile.width).toBe(sadaTile!.width);
+      expect(qiblaTile.y).toBe(sadaTile!.y + sadaTile!.height + 18);
+      expect(suhufTile!.x).toBe(qiblaTile.x);
+      expect(suhufTile!.y).toBe(qiblaTile.y + qiblaTile.height + 18);
     }
+    expect(familyTile!.x + familyTile!.width).toBeCloseTo(
+      qiblaTile.x + qiblaTile.width,
+      0
+    );
     const player = main.getByRole('region', {
       name: 'vertical playback widget',
     });
@@ -275,7 +283,7 @@ for (const mode of ['light', 'dark'] as const) {
     );
     const playerBounds = (await player.boundingBox())!;
     for (const timestamp of await player
-      .locator('.playback-elapsed, .sada-playback-total')
+      .locator('.playback-elapsed, .playback-duration')
       .all()) {
       await expect(timestamp).toBeVisible();
       const bounds = (await timestamp.boundingBox())!;
@@ -327,27 +335,41 @@ for (const mode of ['light', 'dark'] as const) {
     await info.attach('Dashboard', { path, contentType: 'image/png' });
 
     const openSada = main.getByRole('button', { name: 'Sada', exact: true });
-    const progress = player.getByRole('progressbar', {
-      name: 'Playback progress',
+    await expect(
+      player.getByRole('button', { name: 'Play', exact: true })
+    ).toBeEnabled();
+    await expect(
+      player.getByRole('slider', { name: 'Playback position' })
+    ).toBeVisible();
+    const duration = player.getByRole('button', {
+      name: 'Show time remaining',
     });
-    await expect(progress).toHaveAttribute(
-      'aria-valuetext',
-      '19:21 of 2:01:04'
-    );
-    await expect(player.getByRole('slider')).toHaveCount(0);
-    await expect(player.getByRole('button')).toHaveCount(0);
-    await openSada.scrollIntoViewIfNeeded();
-    const tile = (await openSada.boundingBox())!;
-    const bar = (await progress.boundingBox())!;
-    const position = {
-      x: bar.x - tile.x + bar.width / 2,
-      y: bar.y - tile.y + bar.height / 2,
-    };
+    if (info.project.use.hasTouch) await duration.tap();
+    else await duration.click();
+    await expect(duration).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL('/dashboard');
+    const position = { x: 25, y: 20 };
     if (info.project.use.hasTouch) await openSada.tap({ position });
     else await openSada.click({ position });
     await expect(page).toHaveURL(/\/sada(?:\?|$)/u);
   });
 }
+
+test('Sada keeps its transport disabled before a recitation is selected', async ({
+  page,
+}) => {
+  await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
+  await page.goto('/dashboard');
+  const player = page.getByRole('region', { name: 'vertical playback widget' });
+  await expect(player.getByText('No recitation selected')).toBeVisible();
+  for (const name of ['Previous recitation', 'Play', 'Next recitation']) {
+    await expect(
+      player.getByRole('button', { name, exact: true })
+    ).toBeDisabled();
+  }
+  await page.getByRole('button', { name: 'Sada', exact: true }).press('Enter');
+  await expect(page).toHaveURL(/\/sada(?:\?|$)/u);
+});
 
 test('favourite books preview in 3D and open the Library workspace chooser', async ({
   page,
@@ -377,6 +399,27 @@ test('favourite books preview in 3D and open the Library workspace chooser', asy
     'box-shadow',
     /rgba/
   );
+  const spine = tafsir.locator('.favourite-bookshelf-spine');
+  await expect(spine).toHaveCSS('--spine-binding', '#e3d7c4');
+  await expect
+    .poll(() =>
+      spine.evaluate(
+        (element) => getComputedStyle(element, '::after').backgroundImage
+      )
+    )
+    .toContain('repeating-linear-gradient');
+  const edges = await first.evaluate((element) =>
+    ['.favourite-bookshelf-spine', '.favourite-bookshelf-cover'].map(
+      (selector) => {
+        const { top, bottom } = element
+          .querySelector(selector)!
+          .getBoundingClientRect();
+        return { top, bottom };
+      }
+    )
+  );
+  expect(edges[0].top).toBeCloseTo(edges[1].top);
+  expect(edges[0].bottom).toBeCloseTo(edges[1].bottom);
 
   if (info.project.use.hasTouch) {
     await first.locator('.favourite-bookshelf-cover').tap();

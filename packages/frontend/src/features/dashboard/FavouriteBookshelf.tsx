@@ -69,9 +69,14 @@ export function FavouriteBookshelf({
                 key={uuid}
                 className="favourite-bookshelf-book"
                 data-source={uuid}
+                data-cover={image}
                 data-featured={index === featured || undefined}
                 data-after-featured={index > featured || undefined}
-                style={{ '--book-color': coverColor } as CSSProperties}
+                style={
+                  {
+                    '--book-color': coverColor,
+                  } as CSSProperties
+                }
                 aria-label={label}
                 onFocus={(event) => {
                   setPreview(uuid);
@@ -93,7 +98,11 @@ export function FavouriteBookshelf({
                 onClick={() => onOpen?.(uuid, label)}
               >
                 <span className="favourite-bookshelf-volume" aria-hidden="true">
-                  <span className="favourite-bookshelf-spine">{label}</span>
+                  <span className="favourite-bookshelf-spine">
+                    <span className="favourite-bookshelf-spine-title">
+                      {label}
+                    </span>
+                  </span>
                   <span className="favourite-bookshelf-cover">
                     <span>{label}</span>
                     {cover && (

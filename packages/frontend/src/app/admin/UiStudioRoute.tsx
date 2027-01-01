@@ -127,8 +127,8 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Dashboard Sada tile',
-      variants: 'Recitation and progress',
-      description: 'Open Sada from anywhere on the tile.',
+      variants: 'Recitation controls',
+      description: 'Control the current recitation or open Sada from the tile.',
       usage: '<DashboardSadaTile onOpen={openSada} />',
       Preview: DashboardSadaPreview,
     },

@@ -1191,27 +1191,6 @@
   flex: 1;
 }
 
-.sada-playback-progress {
-  grid-column: 1 / -1;
-  height: 7px;
-  margin-block: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--playback-slider-track, #8885);
-}
-
-.sada-playback-progress > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--playback-seek-accent, var(--sada-control));
-}
-
-.sada-playback-total {
-  justify-self: end;
-  text-align: end;
-}
-
 .sada-widget-heading .sada-details > :is(strong, span) {
   overflow: hidden;
   text-overflow: ellipsis;
