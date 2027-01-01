@@ -2,6 +2,7 @@ import { expect as baseExpect, test, type Locator } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { documentCitations } from '@muminbook/core';
+import { sampleThroughPaint } from './browser-timings';
 import {
   mockStudy,
   studyBookSize,
@@ -59,26 +60,7 @@ for (const profile of profiles) {
         document.dispatchEvent(new Event('selectionchange'));
       });
 
-    // Measure action through its observable outcome and the following browser paint.
-    // The fixed runner and assertion cadence are included consistently in each sample.
-    async function sample(
-      operation: string,
-      action: () => Promise<unknown>,
-      check: () => Promise<unknown>
-    ) {
-      const start = await page.evaluate(() => performance.now());
-      await action();
-      await check();
-      const end = await page.evaluate(
-        () =>
-          new Promise<number>((resolve) =>
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => resolve(performance.now()))
-            )
-          )
-      );
-      (timings[operation] ??= []).push(Math.round(end - start));
-    }
+    const sample = sampleThroughPaint(page, timings);
 
     async function jump(ayah: number) {
       await left.getByRole('button', { name: /Jump from Surah/ }).click();

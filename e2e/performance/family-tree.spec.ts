@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { familyTreeApi } from '../../packages/backend/src/features/family-tree/seed/familyTreeApi';
 import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
 import { mockNunitoSans } from '../visual/fixtures/mock-nunito-sans';
+import { sampleThroughPaint, summarizeTimings } from './browser-timings';
 
 const profiles = [
   { name: 'desktop', width: 1440, height: 900, cpuRate: 1, touch: false },
@@ -227,24 +228,7 @@ for (const profile of profiles) {
       function record(operation: string, ms: number) {
         (timings[operation] ??= []).push(ms);
       }
-      async function sample(
-        operation: string,
-        action: () => Promise<unknown>,
-        check: () => Promise<unknown>
-      ) {
-        const start = await page.evaluate(() => performance.now());
-        await action();
-        await check();
-        const end = await page.evaluate(
-          () =>
-            new Promise<number>((resolve) => {
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => resolve(performance.now()))
-              );
-            })
-        );
-        record(operation, Math.round(end - start));
-      }
+      const sample = sampleThroughPaint(page, timings);
 
       async function openTree(visit: 'first' | 'repeat') {
         const before = treeRequests;
@@ -269,7 +253,7 @@ for (const profile of profiles) {
           for (const [name, readyText] of [
             ['Legend', 'Direct lineage'],
             ['Prophets', 'Idris'],
-            ['Other names', 'Maryam'],
+            ['Other names', null],
             ['Surahs', 'Al-Faatiha'],
           ]) {
             const trigger = tree.getByRole('button', { name, exact: true });
@@ -278,9 +262,18 @@ for (const profile of profiles) {
               `reference.${name}`,
               () => (profile.touch ? trigger.tap() : trigger.click()),
               async () => {
-                await expect(
-                  dialog.getByText(readyText, { exact: true })
-                ).toBeVisible();
+                if (readyText) {
+                  await expect(
+                    dialog.getByText(readyText, { exact: true })
+                  ).toBeInViewport();
+                } else {
+                  await expect(
+                    dialog
+                      .getByRole('region', { name: 'Browse other names' })
+                      .getByRole('button')
+                      .first()
+                  ).toBeInViewport();
+                }
                 await dialog.evaluate(async (element) => {
                   const backdrop = document.querySelector(
                     '.chakra-dialog__backdrop[data-state="open"]'
@@ -295,6 +288,42 @@ for (const profile of profiles) {
                 });
               }
             );
+            if (name === 'Other names') {
+              const maryam = dialog.getByRole('button', { name: /^Maryam/ });
+              await sample(
+                'reference.otherNamesSearch',
+                () =>
+                  dialog
+                    .getByRole('textbox', { name: 'Search other names' })
+                    .fill('Maryam'),
+                () => expect(maryam).toBeInViewport()
+              );
+              await sample(
+                'reference.otherNamesDetails',
+                () => maryam.click(),
+                () =>
+                  expect(
+                    dialog.getByRole('link', { name: /^19:16/ })
+                  ).toHaveAttribute('href', 'https://quran.com/19/16-36')
+              );
+            }
+            if (name === 'Surahs') {
+              await sample(
+                'reference.surahSearch',
+                () =>
+                  dialog
+                    .getByRole('textbox', { name: 'Search surahs' })
+                    .fill('114'),
+                async () => {
+                  await expect(
+                    dialog.getByText('An-Naas', { exact: true })
+                  ).toBeInViewport();
+                  await expect(
+                    dialog.getByText('Al-Faatiha', { exact: true })
+                  ).toHaveCount(0);
+                }
+              );
+            }
             await dialog.getByRole('button', { name: `Close ${name}` }).click();
             await expect(dialog).toBeHidden();
           }
@@ -424,19 +453,7 @@ for (const profile of profiles) {
           fixture: { members: members.length, latencyMs, iterations },
           openings,
           treeRequests,
-          timings: Object.fromEntries(
-            Object.entries(timings).map(([operation, samplesMs]) => {
-              const sorted = [...samplesMs].sort((a, b) => a - b);
-              return [
-                operation,
-                {
-                  medianMs: sorted[Math.floor(sorted.length / 2)],
-                  maxMs: sorted.at(-1),
-                  samplesMs,
-                },
-              ];
-            })
-          ),
+          timings: summarizeTimings(timings),
         };
         await writeFile(
           info.outputPath('report.json'),
